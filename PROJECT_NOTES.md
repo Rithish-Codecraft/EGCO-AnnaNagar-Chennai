@@ -3,7 +3,7 @@
 ## Brand Identity & Palette
 
 - **Shop Name:** `EGCO — Anna Nagar East`
-- **Short Mark:** `EGCO` (SVG cracked-egg + golden yolk/espresso emblem in `public/favicon.svg` & `src/components/BrandMark.tsx`)
+- **Short Mark:** `EGCO` (official EGCO restaurant mascot logo stored at `public/images/egco-logo.webp`, `public/images/egco-logo.png`, and `public/favicon.png`, wired via `src/components/BrandMark.tsx`)
 - **Hours:** `07:30 – 23:30` (`Asia/Kolkata`)
 - **Loyalty Program:** `EGCO Club` — unlocks at `₹600+` combined table bill
 - **Typography:** `Fraunces` (editorial serif for display headlines `>=24px`), `Plus Jakarta Sans` (`tabular-nums` for prices, timers, KPIs, UI)
