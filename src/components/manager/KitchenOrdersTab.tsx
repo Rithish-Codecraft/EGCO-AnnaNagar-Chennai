@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpDown,
@@ -13,6 +13,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import { isEditableEventTarget } from '../../lib/keyboard';
 import { formatElapsed, formatINR, getElapsedMinutes } from '../../lib/time';
 import type { ColumnSortMode, Order, OrderStatus } from '../../types';
 
@@ -128,7 +129,95 @@ export function KitchenOrdersTab({
   const [tableFilter, setTableFilter] = useState('ALL');
   const [showTrash, setShowTrash] = useState(false);
   const [sorts, setSorts] = useState<Record<OrderStatus, ColumnSortMode>>(loadSortPrefs);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [selectedTrashedId, setSelectedTrashedId] = useState<string | null>(null);
+  const [shortcutFeedback, setShortcutFeedback] = useState<string | null>(null);
   const sortOrderRef = useRef(0);
+
+  const showFeedback = useCallback((msg: string) => {
+    setShortcutFeedback(msg);
+    setTimeout(() => setShortcutFeedback((prev) => (prev === msg ? null : prev)), 2400);
+  }, []);
+
+  useEffect(() => {
+    if (selectedOrderId && !orders.some((o) => o.id === selectedOrderId)) {
+      setSelectedOrderId(null);
+    }
+  }, [orders, selectedOrderId]);
+
+  useEffect(() => {
+    if (selectedTrashedId && !trashedOrders.some((o) => o.id === selectedTrashedId)) {
+      setSelectedTrashedId(null);
+    }
+  }, [trashedOrders, selectedTrashedId]);
+
+  const keydownHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keydownHandlerRef.current = (e: KeyboardEvent) => {
+    if (isEditableEventTarget(e.target)) return;
+
+    if (e.key === 'Escape') {
+      if (selectedOrderId !== null || selectedTrashedId !== null) {
+        setSelectedOrderId(null);
+        setSelectedTrashedId(null);
+      }
+      return;
+    }
+
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      const activeOrd = selectedOrderId ? orders.find((o) => o.id === selectedOrderId) : undefined;
+      if (activeOrd) {
+        e.preventDefault();
+        onTrashOrder(activeOrd.id);
+        setSelectedOrderId(null);
+        showFeedback(`Moved ${activeOrd.order_number} (Table ${activeOrd.table_code}) to Order Trash`);
+        return;
+      }
+      const trashOrd =
+        showTrash && selectedTrashedId
+          ? trashedOrders.find((o) => o.id === selectedTrashedId)
+          : undefined;
+      if (trashOrd) {
+        e.preventDefault();
+        onDeleteForever(trashOrd.id);
+        setSelectedTrashedId(null);
+        showFeedback(`Permanently deleted ${trashOrd.order_number}`);
+      }
+      return;
+    }
+
+    if (e.key === 'Enter' && selectedOrderId) {
+      const activeOrd = orders.find((o) => o.id === selectedOrderId);
+      if (activeOrd && activeOrd.status !== 'delivered') {
+        e.preventDefault();
+        const nextStatus: OrderStatus = activeOrd.status === 'received' ? 'in_kitchen' : 'delivered';
+        onAdvanceStatus(activeOrd.id, nextStatus);
+        showFeedback(
+          `${activeOrd.order_number} → ${nextStatus === 'in_kitchen' ? 'In Kitchen' : 'Order Delivered'}`
+        );
+      }
+      return;
+    }
+
+    const mod = e.ctrlKey || e.metaKey;
+    const isRestoreKey =
+      (e.key.toLowerCase() === 'r' && !mod && !e.altKey) ||
+      (mod && !e.shiftKey && e.key.toLowerCase() === 'z');
+    if (isRestoreKey && showTrash && selectedTrashedId) {
+      const trashOrd = trashedOrders.find((o) => o.id === selectedTrashedId);
+      if (trashOrd) {
+        e.preventDefault();
+        onRestoreOrder(trashOrd.id);
+        setSelectedTrashedId(null);
+        showFeedback(`Restored ${trashOrd.order_number} to Kitchen Orders`);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => keydownHandlerRef.current(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const uniqueTables = useMemo(
     () =>
@@ -214,6 +303,10 @@ export function KitchenOrdersTab({
             {soundEnabled ? <Bell className="h-3.5 w-3.5" /> : <BellOff className="h-3.5 w-3.5" />}
             {soundEnabled ? 'Chime On' : 'Muted'}
           </button>
+
+          <span className="hidden text-[11px] font-medium text-[#9A8B7C] xl:inline">
+            Click a ticket · Del to Trash · Enter to advance
+          </span>
         </div>
 
         <button
@@ -229,6 +322,13 @@ export function KitchenOrdersTab({
           Order Trash ({trashedOrders.length})
         </button>
       </div>
+
+      {shortcutFeedback && (
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-[#1C1510] px-4 py-1.5 text-xs font-semibold text-[#F2DFC4]">
+          <CheckCircle2 className="h-3.5 w-3.5 text-[#D49A45]" />
+          {shortcutFeedback}
+        </div>
+      )}
 
       {/* Collapsible Order Trash Panel */}
       {showTrash && (
@@ -251,37 +351,57 @@ export function KitchenOrdersTab({
             <p className="text-xs text-[#6C5D50]">Trash is clean — no discarded tickets.</p>
           ) : (
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {trashedOrders.map((order) => (
-                <div key={order.id} className="rounded-xl border border-rose-200 bg-white p-3.5">
-                  <div className="flex items-center justify-between">
-                    <span className="tabular-nums text-sm font-extrabold text-[#1C1510]">
-                      {order.order_number} · {order.table_code}
-                    </span>
-                    <span className="tabular-nums text-xs font-bold text-[#6B3E26]">
-                      {formatINR(order.total)}
-                    </span>
+              {trashedOrders.map((order) => {
+                const isTrashSelected = selectedTrashedId === order.id;
+                return (
+                  <div
+                    key={order.id}
+                    onClick={() => {
+                      setSelectedTrashedId(order.id);
+                      setSelectedOrderId(null);
+                    }}
+                    className={`cursor-pointer rounded-xl border bg-white p-3.5 transition ${
+                      isTrashSelected
+                        ? 'border-rose-400 shadow-sm ring-2 ring-rose-500'
+                        : 'border-rose-200 hover:border-rose-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="tabular-nums text-sm font-extrabold text-[#1C1510]">
+                        {order.order_number} · {order.table_code}
+                      </span>
+                      <span className="tabular-nums text-xs font-bold text-[#6B3E26]">
+                        {formatINR(order.total)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#6C5D50]">
+                      {order.items.map((i) => `${i.quantity}× ${i.item_name}`).join(', ')}
+                    </p>
+                    <div className="mt-3 flex gap-2">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onRestoreOrder(order.id);
+                        }}
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#FBF5EC] py-1.5 text-xs font-bold text-[#6B3E26] ring-1 ring-[#D49A45]/40 hover:bg-[#F2DFC4]"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" /> Restore
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteForever(order.id);
+                        }}
+                        className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-600 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Delete Forever
+                      </button>
+                    </div>
                   </div>
-                  <p className="mt-1 text-[11px] text-[#6C5D50]">
-                    {order.items.map((i) => `${i.quantity}× ${i.item_name}`).join(', ')}
-                  </p>
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onRestoreOrder(order.id)}
-                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#FBF5EC] py-1.5 text-xs font-bold text-[#6B3E26] ring-1 ring-[#D49A45]/40 hover:bg-[#F2DFC4]"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" /> Restore
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteForever(order.id)}
-                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-rose-600 py-1.5 text-xs font-bold text-white hover:bg-rose-700"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" /> Delete Forever
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -341,17 +461,32 @@ export function KitchenOrdersTab({
                     const isUrgent = order.status !== 'delivered' && mins >= 20;
                     const isWarn = order.status !== 'delivered' && mins >= 10 && mins < 20;
 
+                    const isSelected = selectedOrderId === order.id;
+
                     return (
                       <div
                         key={order.id}
-                        className={`surface-card rounded-2xl p-3.5 ${
-                          isUrgent
-                            ? 'border-rose-400 ring-1 ring-rose-300'
-                            : isWarn
-                              ? 'border-amber-400 ring-1 ring-amber-200'
-                              : ''
+                        onClick={() => {
+                          setSelectedOrderId(order.id);
+                          setSelectedTrashedId(null);
+                        }}
+                        className={`surface-card cursor-pointer rounded-2xl p-3.5 transition ${
+                          isSelected
+                            ? 'border-[#6B3E26] shadow-md ring-2 ring-[#6B3E26]'
+                            : isUrgent
+                              ? 'border-rose-400 ring-1 ring-rose-300'
+                              : isWarn
+                                ? 'border-amber-400 ring-1 ring-amber-200'
+                                : ''
                         }`}
                       >
+                        {isSelected && (
+                          <div className="mb-2 flex items-center justify-between">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF5EC] px-2.5 py-0.5 text-[10px] font-bold text-[#6B3E26] ring-1 ring-[#D49A45]/50">
+                              Selected · Press Del
+                            </span>
+                          </div>
+                        )}
                         <div className="flex items-start justify-between gap-2">
                           <div>
                             <div className="flex items-center gap-2">
@@ -427,7 +562,10 @@ export function KitchenOrdersTab({
                           {col.next && (
                             <button
                               type="button"
-                              onClick={() => onAdvanceStatus(order.id, col.next!)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onAdvanceStatus(order.id, col.next!);
+                              }}
                               className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#6B3E26] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#56301C]"
                             >
                               {col.nextLabel}
@@ -436,11 +574,14 @@ export function KitchenOrdersTab({
                           )}
                           <button
                             type="button"
-                            onClick={() => onTrashOrder(order.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onTrashOrder(order.id);
+                            }}
                             className={`inline-flex items-center justify-center gap-1 rounded-xl border border-[#E7DFD1] bg-[#FAF7F2] px-3 py-2 text-xs font-semibold text-[#6C5D50] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 ${
                               !col.next ? 'flex-1' : ''
                             }`}
-                            title="Move to Trash"
+                            title="Move to Trash (Delete)"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             {!col.next && 'Move to Trash'}

@@ -60,6 +60,11 @@ Initial Seating: **12 tables** numbered **`1`–`12`**: `8` Indoor (`1`–`8`) +
 - `restaurant_settings` defines `open_time: "07:30"`, `close_time: "23:30"`, `timezone: "Asia/Kolkata"` (`7:30 AM – 11:30 PM IST`).
 - `fetchShopSettings()` syncs live open/close hours into `CustomerPortal`, enforcing browse-only closed state across `HeroBanner`, `DishCard`, `SignaturesCarousel`, `DishDetailModal`, and `CartDrawer` via `isShopOpenNow()` and `isItemAvailableInCurrentWindow()`.
 
+### Manager Portal Keyboard Shortcuts (`src/lib/keyboard.ts`)
+- Guarded by `isEditableEventTarget()` so shortcuts never trigger while typing inside `<input>`, `<textarea>`, `<select>`, or `contenteditable` fields.
+- **Floor Map (`FloorMapTab.tsx`):** `Esc` deselects · `Delete`/`Backspace` removes selected unlocked table (Edit mode only; reminds to switch in Live mode) · Arrow keys nudge (`0.25m`, `Shift+Arrow` `0.05m`) · `Ctrl+D` duplicates · `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) undo/redo · `Ctrl+S` saves layout.
+- **Kitchen Orders (`KitchenOrdersTab.tsx`):** Click any active or trashed ticket to select · `Esc` deselects · `Delete`/`Backspace` moves active ticket to Order Trash (or permanently deletes selected trashed ticket) · `Enter` advances selected ticket stage · `R` / `Ctrl+Z` restores selected trashed ticket.
+
 ## 3-Tier Persistence Architecture
 1. **Tier 1:** Supabase PostgreSQL + Realtime (`postgres_changes`)
 2. **Tier 2:** Vite dev server middleware (`/api/orders`, `/api/sessions`, `/api/layout`, `/api/menu` → `.local-dev-store.json`)

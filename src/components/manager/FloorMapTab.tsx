@@ -36,6 +36,7 @@ import {
   snapTablePosition,
 } from '../../lib/floorGeometry';
 import { hasPendingLayoutSave } from '../../lib/dataStore';
+import { isEditableEventTarget } from '../../lib/keyboard';
 import { formatINR } from '../../lib/time';
 import type { FloorTable, FloorTableStatus, Order, OrderStatus, TableSession } from '../../types';
 
@@ -276,9 +277,44 @@ export function FloorMapTab({
   }
 
   function handleDeleteSelected() {
-    if (!selectedTable || draftTables.length <= 1) return;
-    updateDraft(draftTables.filter((t) => t.code !== selectedTable.code));
+    if (!selectedTable) return;
+    if (selectedTable.is_locked) {
+      showToast(`Table ${selectedTable.code} is locked — unlock it before deleting`);
+      return;
+    }
+    if (draftTables.length <= 1) {
+      showToast('At least 1 table is required on the floor');
+      return;
+    }
+    const deletedCode = selectedTable.code;
+    updateDraft(draftTables.filter((t) => t.code !== deletedCode));
     setSelectedCode(null);
+    showToast(`Deleted Table ${deletedCode} — Ctrl+Z to undo or Save Layout`);
+  }
+
+  function handleNudgeSelected(dx: number, dy: number) {
+    if (!selectedTable || selectedTable.is_locked) return;
+    const clamped = clampTableInsideFloor({
+      x: selectedTable.x + dx,
+      y: selectedTable.y + dy,
+      width: selectedTable.width,
+      depth: selectedTable.depth,
+      rotation: selectedTable.rotation,
+      shape: selectedTable.shape,
+    });
+    updateDraft(
+      draftTables.map((t) =>
+        t.code === selectedTable.code
+          ? {
+              ...t,
+              x: clamped.x,
+              y: clamped.y,
+              aligned_wall: null,
+              zone: clamped.y < INDOOR_OUTDOOR_SPLIT_Y ? 'courtyard' : 'indoor',
+            }
+          : t
+      )
+    );
   }
 
   function handleAlignSelectedWall() {
@@ -342,6 +378,76 @@ export function FloorMapTab({
       setSaving(false);
     }
   }
+
+  const keydownHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keydownHandlerRef.current = (e: KeyboardEvent) => {
+    if (isEditableEventTarget(e.target)) return;
+
+    if (e.key === 'Escape') {
+      if (selectedCode !== null) setSelectedCode(null);
+      return;
+    }
+
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (!selectedTable) return;
+      if (mode !== 'edit') {
+        showToast('Switch to Edit Layout mode to delete tables');
+        return;
+      }
+      e.preventDefault();
+      handleDeleteSelected();
+      return;
+    }
+
+    if (mode !== 'edit') return;
+
+    const mod = e.ctrlKey || e.metaKey;
+    const keyLower = e.key.toLowerCase();
+
+    if (mod && !e.shiftKey && keyLower === 'z') {
+      e.preventDefault();
+      handleUndo();
+      return;
+    }
+    if ((mod && keyLower === 'y') || (mod && e.shiftKey && keyLower === 'z')) {
+      e.preventDefault();
+      handleRedo();
+      return;
+    }
+    if (mod && keyLower === 's') {
+      e.preventDefault();
+      if (!saving) void handleSave();
+      return;
+    }
+    if (mod && keyLower === 'd' && selectedTable) {
+      e.preventDefault();
+      handleDuplicateSelected();
+      return;
+    }
+
+    if (selectedTable && !selectedTable.is_locked) {
+      const step = e.shiftKey ? 0.05 : 0.25;
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        handleNudgeSelected(0, -step);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        handleNudgeSelected(0, step);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleNudgeSelected(-step, 0);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        handleNudgeSelected(step, 0);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => keydownHandlerRef.current(e);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   const statusCounts = useMemo(() => {
     let free = 0;
@@ -984,11 +1090,16 @@ export function FloorMapTab({
                 <button
                   type="button"
                   onClick={handleDeleteSelected}
-                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-rose-200 bg-rose-50 py-2 text-xs font-bold text-rose-700"
+                  disabled={selectedTable.is_locked || draftTables.length <= 1}
+                  title="Remove table (Delete)"
+                  className="inline-flex items-center justify-center gap-1 rounded-xl border border-rose-200 bg-rose-50 py-2 text-xs font-bold text-rose-700 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <Trash2 className="h-3.5 w-3.5" /> Remove
+                  <Trash2 className="h-3.5 w-3.5" /> Remove (Del)
                 </button>
               </div>
+              <p className="text-center text-[10px] font-medium leading-relaxed text-[#9A8B7C]">
+                Del remove · Arrows nudge · Ctrl+D duplicate · Ctrl+Z undo · Ctrl+S save
+              </p>
             </div>
           )}
         </div>
