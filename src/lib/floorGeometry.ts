@@ -34,9 +34,9 @@ export interface ArchitecturalOpening {
  *   [Kitchen                           :  (passage)             |
  *    Entrance     5m × 8m INDOOR       :          3m × 8m       |
  *    @ 0,4.0]                          :          OUTDOOR       |
- *     |\                               :                        |
- *     | \ Counter                      :                        |
- *     |  \ (triangle)                  :                        |
+ *     |  ┌────┐                        :                        |
+ *     |  │Cntr│                        :                        |
+ *     |  │1.75│                        :                        |
  *   D(0,8) ── [Main Entrance @ 2.5,8]─ (5,8) ──────────────── C(8,8)
  */
 export const FLOOR_CORNERS = {
@@ -64,20 +64,23 @@ export const FLOOR_BOUNDS = {
 export const INDOOR_COURTYARD_SPLIT_X = 5.0;
 
 /**
- * Triangular counter between Kitchen Entrance (0, 4.0) and Main Entrance (2.5, 8.0)
+ * Rectangular counter (1.75m × 3.15m) between Kitchen Entrance (0, 4.0) and Main Entrance (2.5, 8.0)
  */
-export const COUNTER_POLYGON: Point2D[] = [
-  { x: 0, y: 4.85 },
-  { x: 0, y: 8 },
-  { x: 1.75, y: 8 },
-];
-
-export const COUNTER_DIAGONAL = {
-  start: { x: 0, y: 4.85 },
-  end: { x: 1.75, y: 8 },
+export const COUNTER_RECT = {
+  x: 0,
+  y: 4.85,
+  width: 1.75,
+  height: 3.15,
 } as const;
 
-export const COUNTER_LABEL_POS: Point2D = { x: 0.62, y: 6.95 };
+export const COUNTER_POLYGON: Point2D[] = [
+  { x: 0, y: 4.85 },
+  { x: 1.75, y: 4.85 },
+  { x: 1.75, y: 8 },
+  { x: 0, y: 8 },
+];
+
+export const COUNTER_LABEL_POS: Point2D = { x: 0.875, y: 6.425 };
 
 export const WALL_SEGMENTS: WallSegment[] = [
   makeWall('A-B', FLOOR_CORNERS.A, FLOOR_CORNERS.B),
@@ -176,7 +179,7 @@ export function getTableEffectiveRadius(table: Pick<FloorTable, 'width' | 'depth
 
 /**
  * Clamps a table center point safely inside the 8m × 8m shop rectangle
- * and projects it outside the triangular counter zone if it overlaps.
+ * and pushes it outside the rectangular counter zone (1.75m × 3.15m) if it overlaps.
  */
 export function clampTableInsideFloor(
   table: Pick<FloorTable, 'x' | 'y' | 'width' | 'depth' | 'rotation' | 'shape'>
@@ -185,22 +188,18 @@ export function clampTableInsideFloor(
   let x = Math.max(FLOOR_CORNERS.A.x + pad, Math.min(FLOOR_CORNERS.B.x - pad, table.x));
   let y = Math.max(FLOOR_CORNERS.A.y + pad, Math.min(FLOOR_CORNERS.D.y - pad, table.y));
 
-  // Keep tables outside the triangular counter bounded by (0, 4.85) -> (1.75, 8)
-  const a = COUNTER_DIAGONAL.start;
-  const b = COUNTER_DIAGONAL.end;
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const len = Math.hypot(dx, dy);
-  // Outward unit normal pointing into the indoor dining area (+x, -y)
-  const nx = dy / len;
-  const ny = -dx / len;
-  const clearance = pad + 0.12;
-
-  const signedDist = (x - a.x) * nx + (y - a.y) * ny;
-  if (signedDist < clearance && y > a.y - clearance && x < b.x + clearance) {
-    const push = clearance - signedDist;
-    x = Math.min(FLOOR_CORNERS.B.x - pad, x + nx * push);
-    y = Math.max(FLOOR_CORNERS.A.y + pad, y + ny * push);
+  // Keep tables outside the rectangular counter [0, 1.75] × [4.85, 8]
+  const clearance = pad + 0.1;
+  const maxCounterX = COUNTER_RECT.x + COUNTER_RECT.width + clearance;
+  const minCounterY = COUNTER_RECT.y - clearance;
+  if (x < maxCounterX && y > minCounterY) {
+    const pushRight = maxCounterX - x;
+    const pushUp = y - minCounterY;
+    if (pushRight <= pushUp) {
+      x = Math.min(FLOOR_CORNERS.B.x - pad, maxCounterX);
+    } else {
+      y = Math.max(FLOOR_CORNERS.A.y + pad, minCounterY);
+    }
   }
 
   return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };

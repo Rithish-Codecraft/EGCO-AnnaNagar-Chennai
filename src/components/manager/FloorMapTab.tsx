@@ -20,9 +20,8 @@ import {
 import { DEFAULT_TABLES } from '../../config/shop';
 import {
   ARCHITECTURAL_OPENINGS,
-  COUNTER_DIAGONAL,
   COUNTER_LABEL_POS,
-  COUNTER_POLYGON,
+  COUNTER_RECT,
   FLOOR_BOUNDS,
   FLOOR_CORNERS,
   INDOOR_COURTYARD_SPLIT_X,
@@ -531,23 +530,25 @@ export function FloorMapTab({
               pointerEvents="none"
             />
 
-            {/* Triangular Counter between Kitchen Entrance & Main Entrance */}
+            {/* Rectangular Counter (1.75m × 3.15m) between Kitchen Entrance & Main Entrance */}
             <g pointerEvents="none">
-              <path
-                d={getPolygonPathD(COUNTER_POLYGON)}
+              <rect
+                x={COUNTER_RECT.x}
+                y={COUNTER_RECT.y}
+                width={COUNTER_RECT.width}
+                height={COUNTER_RECT.height}
+                rx={0.08}
                 fill="#2A1F17"
                 stroke="#B5883B"
                 strokeWidth="0.065"
-                strokeLinejoin="round"
               />
-              <line
-                x1={COUNTER_DIAGONAL.start.x + 0.06}
-                y1={COUNTER_DIAGONAL.start.y + 0.16}
-                x2={COUNTER_DIAGONAL.end.x - 0.16}
-                y2={COUNTER_DIAGONAL.end.y - 0.06}
+              {/* Burnished brass L-shaped inner service edge */}
+              <path
+                d={`M ${COUNTER_RECT.x + 0.14} ${COUNTER_RECT.y + 0.12} L ${COUNTER_RECT.x + COUNTER_RECT.width - 0.12} ${COUNTER_RECT.y + 0.12} L ${COUNTER_RECT.x + COUNTER_RECT.width - 0.12} ${COUNTER_RECT.y + COUNTER_RECT.height - 0.14}`}
+                fill="none"
                 stroke="#D49A45"
                 strokeWidth="0.03"
-                strokeOpacity="0.75"
+                strokeOpacity="0.78"
               />
               <text
                 x={COUNTER_LABEL_POS.x}

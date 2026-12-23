@@ -30,7 +30,7 @@ Architectural Openings (clean labels, no outer meter clutter):
 - **Kitchen Entrance:** centered on the left Indoor wall `(0, 4.0)` opposite the Outdoor section
 
 Fixtures:
-- **Triangular Counter:** `(0, 4.85)`, `(0, 8)`, `(1.75, 8)` filling the corner between Kitchen Entrance and Main Entrance (enforced with collision push-out in `clampTableInsideFloor()`).
+- **Rectangular Counter:** `1.75m × 3.15m` (`x ∈ [0, 1.75]`, `y ∈ [4.85, 8]`) filling the corner between Kitchen Entrance and Main Entrance (enforced with AABB collision push-out in `clampTableInsideFloor()`).
 
 Initial Seating: **12 tables** (`T01`–`T12`): `8` Indoor + `4` Outdoor, capacities `2, 4, 6`.
 
