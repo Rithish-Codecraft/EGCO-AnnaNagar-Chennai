@@ -35,7 +35,7 @@ Architectural Openings (clean labels, no outer meter clutter):
 Fixtures:
 - **Rectangular Counter:** `3.15m × 1.75m` (`x ∈ [4.85, 8]`, `y ∈ [6.25, 8]`) filling the bottom-right corner between Kitchen Entrance and Main Entrance (enforced with AABB collision push-out in `clampTableInsideFloor()`).
 
-Initial Seating: **12 tables** numbered **`1`–`12`**: `8` Indoor (`1`–`8`) + `4` Outdoor (`9`–`12`), capacities `2, 4, 6`. All 4-person tables are **square (`0.90m × 0.90m`)**. Edit Layout mode includes 1-click **`Rotate 90° Left`** and **`Renumber 1–N`** controls.
+Initial Seating: **11 tables** (exact shop arrangement locked in `DEFAULT_TABLES` & migration `010`, numbered **`1`–`11`** without moving coordinates): `6` Indoor (`1`–`6`) + `5` Outdoor (`7`–`11`). All 4-person tables are **square (`0.90m × 0.90m`)**. Top toolbar includes **Rotate Entire Map (`0° / 90° / 180° / 270°`, persisted in `localStorage`)** rotating walls, pathways, counter, doors, and tables together with upright labels and rotation-aware pointer drag & arrow nudging. Edit Layout mode includes 1-click **`Renumber 1–N`**.
 
 ## Infrastructure & Database
 
@@ -58,6 +58,7 @@ Initial Seating: **12 tables** numbered **`1`–`12`**: `8` Indoor (`1`–`8`) +
 7. `007_exact_printed_menu.sql` — Replaces menu catalog completely with the exact **13 categories / 111 items** from `menu/`
 8. `008_update_floorplan_8x8.sql` — Initial `8m × 8m` floorplan layout
 9. `009_rotate_floor_90_left_and_1_to_n.sql` — Rotates floorplan 90° left (CCW), makes all 4-person tables square (`0.90m × 0.90m`), and renumbers tables `1`–`12`
+10. `010_default_11_tables_exact_shop_layout.sql` — Locks in the user's exact 11 arranged shop tables (`1`–`6` Indoor, `7`–`11` Outdoor, all `0.90m × 0.90m` square) as defaults without changing coordinates
 
 ### Opening Hours Enforcement (Google Maps Verified)
 - `restaurant_settings` defines `open_time: "07:30"`, `close_time: "23:30"`, `timezone: "Asia/Kolkata"` (`7:30 AM – 11:30 PM IST`).

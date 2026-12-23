@@ -9,6 +9,7 @@ import {
   Plus,
   Redo2,
   RotateCcw,
+  RotateCw,
   Save,
   Trash2,
   Undo2,
@@ -24,7 +25,6 @@ import {
   BACK_PATHWAY_RECT,
   COUNTER_LABEL_POS,
   COUNTER_RECT,
-  FLOOR_BOUNDS,
   FLOOR_CORNERS,
   FRONT_PATHWAY_RECT,
   INDOOR_OUTDOOR_SPLIT_Y,
@@ -34,7 +34,6 @@ import {
   getOpeningCoords,
   getPolygonPathD,
   renumberTablesSequential,
-  rotateTable90Left,
   snapTablePosition,
 } from '../../lib/floorGeometry';
 import { hasPendingLayoutSave } from '../../lib/dataStore';
@@ -79,6 +78,25 @@ const STATUS_STYLE: Record<
   },
 };
 
+const MAP_ROTATION_KEY = 'egco_floor_map_rotation';
+type MapRotation = 0 | 90 | 180 | 270;
+
+function loadMapRotation(): MapRotation {
+  try {
+    const raw = Number(localStorage.getItem(MAP_ROTATION_KEY));
+    if (raw === 0 || raw === 90 || raw === 180 || raw === 270) return raw;
+  } catch {
+    // ignore storage errors
+  }
+  return 0;
+}
+
+/** Keeps wall/pathway/door text upright and readable at every 90° map orientation. */
+function getWallLabelAngle(baseDeg: number, mapRot: MapRotation): number {
+  const eff = (((baseDeg + mapRot) % 360) + 360) % 360;
+  return eff > 90 && eff < 270 ? baseDeg + 180 : baseDeg;
+}
+
 export function FloorMapTab({
   tables: remoteTables,
   orders,
@@ -96,6 +114,7 @@ export function FloorMapTab({
 
   const [gridSnap, setGridSnap] = useState(true);
   const [wallSnap, setWallSnap] = useState(true);
+  const [mapRotation, setMapRotation] = useState<MapRotation>(loadMapRotation);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [autoSaveState, setAutoSaveState] = useState<'idle' | 'pending' | 'saving' | 'saved' | 'error'>('idle');
@@ -107,6 +126,7 @@ export function FloorMapTab({
 
   // Anti-snap-back guards for drag, serialized auto-save & post-save cooldown
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const mapGroupRef = useRef<SVGGElement | null>(null);
   const isDraggingRef = useRef(false);
   const isSavingRef = useRef(false);
   const lastSavedAtRef = useRef(0);
@@ -258,13 +278,28 @@ export function FloorMapTab({
     scheduleAutoSave(saveDelayMs);
   }
 
+  function setAndPersistMapRotation(next: MapRotation) {
+    setMapRotation(next);
+    try {
+      localStorage.setItem(MAP_ROTATION_KEY, String(next));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function rotateMapBy(delta: -90 | 90) {
+    const next = ((((mapRotation + delta) % 360) + 360) % 360) as MapRotation;
+    setAndPersistMapRotation(next);
+  }
+
   function clientToSvgMeters(clientX: number, clientY: number): { x: number; y: number } {
     const svg = svgRef.current;
     if (!svg) return { x: 0, y: 0 };
     const pt = svg.createSVGPoint();
     pt.x = clientX;
     pt.y = clientY;
-    const ctm = svg.getScreenCTM();
+    // Transform into the rotated floorplan group so dragging works accurately at 0°/90°/180°/270°
+    const ctm = mapGroupRef.current?.getScreenCTM() ?? svg.getScreenCTM();
     if (!ctm) return { x: 0, y: 0 };
     const res = pt.matrixTransform(ctm.inverse());
     return { x: res.x, y: res.y };
@@ -446,11 +481,6 @@ export function FloorMapTab({
     showToast('Reset to EGCO default layout — auto-saving');
   }
 
-  function handleRotateAllLeft() {
-    updateDraft(draftTables.map((t) => rotateTable90Left(t)));
-    showToast('Rotated all tables 90° left — auto-saving');
-  }
-
   function handleRenumberSequential() {
     const next = renumberTablesSequential(draftTables);
     updateDraft(next);
@@ -510,18 +540,28 @@ export function FloorMapTab({
 
     if (selectedTable && !selectedTable.is_locked) {
       const step = e.shiftKey ? 0.05 : 0.25;
-      if (e.key === 'ArrowUp') {
+      let sx = 0;
+      let sy = 0;
+      if (e.key === 'ArrowUp') sy = -step;
+      else if (e.key === 'ArrowDown') sy = step;
+      else if (e.key === 'ArrowLeft') sx = -step;
+      else if (e.key === 'ArrowRight') sx = step;
+
+      if (sx !== 0 || sy !== 0) {
         e.preventDefault();
-        handleNudgeSelected(0, -step);
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        handleNudgeSelected(0, step);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        handleNudgeSelected(-step, 0);
-      } else if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        handleNudgeSelected(step, 0);
+        let dx = sx;
+        let dy = sy;
+        if (mapRotation === 90) {
+          dx = sy;
+          dy = -sx;
+        } else if (mapRotation === 180) {
+          dx = -sx;
+          dy = -sy;
+        } else if (mapRotation === 270) {
+          dx = -sy;
+          dy = sx;
+        }
+        handleNudgeSelected(dx, dy);
       }
     }
   };
@@ -545,7 +585,10 @@ export function FloorMapTab({
     return { free, active, delivered };
   }, [draftTables, tableLiveMap]);
 
-  const viewBox = `-1.35 -0.45 ${FLOOR_BOUNDS.maxX + 2.7} ${FLOOR_BOUNDS.maxY + 1.4}`;
+  const viewBox =
+    mapRotation === 90 || mapRotation === 270
+      ? '-0.85 -1.35 9.7 10.7'
+      : '-1.35 -0.85 10.7 9.7';
 
   return (
     <div className="space-y-4">
@@ -594,6 +637,36 @@ export function FloorMapTab({
               Delivered ({statusCounts.delivered})
             </span>
           </div>
+
+          {/* Entire Map View Rotation (Live + Edit modes) */}
+          <div className="inline-flex items-center overflow-hidden rounded-xl border border-[#E7DFD1] bg-[#FAF7F2]">
+            <button
+              type="button"
+              onClick={() => rotateMapBy(-90)}
+              className="p-1.5 text-[#6C5D50] transition hover:bg-white hover:text-[#1C1510]"
+              title="Rotate entire map 90° left"
+              aria-label="Rotate entire map 90 degrees left"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAndPersistMapRotation(0)}
+              className="min-w-[40px] border-x border-[#E7DFD1] px-2 py-1 tabular-nums text-[11px] font-bold text-[#1C1510] transition hover:bg-white"
+              title="Click to reset map orientation to 0°"
+            >
+              {mapRotation}°
+            </button>
+            <button
+              type="button"
+              onClick={() => rotateMapBy(90)}
+              className="p-1.5 text-[#6C5D50] transition hover:bg-white hover:text-[#1C1510]"
+              title="Rotate entire map 90° right"
+              aria-label="Rotate entire map 90 degrees right"
+            >
+              <RotateCw className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         {/* Edit Mode Actions */}
@@ -641,17 +714,9 @@ export function FloorMapTab({
             </button>
             <button
               type="button"
-              onClick={handleRotateAllLeft}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#E7DFD1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6C5D50] hover:text-[#1C1510]"
-              title="Rotate every table 90° counter-clockwise"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Rotate 90° Left
-            </button>
-            <button
-              type="button"
               onClick={handleRenumberSequential}
               className="inline-flex items-center gap-1 rounded-lg border border-[#E7DFD1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6C5D50] hover:text-[#1C1510]"
-              title="Renumber tables 1 to N"
+              title="Renumber tables 1 to N without moving them"
             >
               <Hash className="h-3.5 w-3.5" /> Renumber 1–N
             </button>
@@ -724,6 +789,7 @@ export function FloorMapTab({
               </pattern>
             </defs>
 
+            <g ref={mapGroupRef} transform={`rotate(${mapRotation} 4 4)`}>
             {/* Full-Length 1m Back Pathway (x ∈ [-1, 0], y ∈ [0, 8]) */}
             <g pointerEvents="none">
               <rect
@@ -754,7 +820,7 @@ export function FloorMapTab({
                 fontSize="0.2"
                 fontWeight="700"
                 letterSpacing="0.03"
-                transform="rotate(-90 -0.5 1.9)"
+                transform={`rotate(${getWallLabelAngle(-90, mapRotation)} -0.5 1.9)`}
               >
                 Back Pathway (1m)
               </text>
@@ -790,7 +856,7 @@ export function FloorMapTab({
                 fontSize="0.2"
                 fontWeight="700"
                 letterSpacing="0.03"
-                transform="rotate(90 8.5 1.9)"
+                transform={`rotate(${getWallLabelAngle(90, mapRotation)} 8.5 1.9)`}
               >
                 Front Pathway (1m)
               </text>
@@ -875,6 +941,7 @@ export function FloorMapTab({
                 fontSize="0.24"
                 fontWeight="800"
                 letterSpacing="0.04"
+                transform={`rotate(${-mapRotation} ${COUNTER_LABEL_POS.x} ${COUNTER_LABEL_POS.y})`}
               >
                 COUNTER
               </text>
@@ -885,11 +952,13 @@ export function FloorMapTab({
               x={4.0}
               y={0.55}
               textAnchor="middle"
+              dominantBaseline="middle"
               fill="#9A8B7C"
               fontSize="0.22"
               fontWeight="700"
               letterSpacing="0.06"
               pointerEvents="none"
+              transform={`rotate(${-mapRotation} 4 0.55)`}
             >
               OUTDOOR
             </text>
@@ -897,11 +966,13 @@ export function FloorMapTab({
               x={4.0}
               y={3.55}
               textAnchor="middle"
+              dominantBaseline="middle"
               fill="#9A8B7C"
               fontSize="0.22"
               fontWeight="700"
               letterSpacing="0.06"
               pointerEvents="none"
+              transform={`rotate(${-mapRotation} 4 3.55)`}
             >
               INDOOR
             </text>
@@ -922,12 +993,9 @@ export function FloorMapTab({
                     ? { x: geo.center.x + 0.46, y: geo.center.y }
                     : { x: geo.center.x, y: geo.center.y + 0.46 };
 
-              const labelRotate =
-                op.kind === 'back_door'
-                  ? `rotate(-90 ${labelPos.x} ${labelPos.y})`
-                  : op.kind === 'entrance'
-                    ? `rotate(90 ${labelPos.x} ${labelPos.y})`
-                    : undefined;
+              const baseAngle =
+                op.kind === 'back_door' ? -90 : op.kind === 'entrance' ? 90 : 0;
+              const labelRotate = `rotate(${getWallLabelAngle(baseAngle, mapRotation)} ${labelPos.x} ${labelPos.y})`;
 
               return (
                 <g key={op.id} pointerEvents="none">
@@ -1013,7 +1081,7 @@ export function FloorMapTab({
                   )}
 
                   {/* Counter-rotate label for readability */}
-                  <g transform={`rotate(${-table.rotation})`}>
+                  <g transform={`rotate(${-table.rotation - mapRotation})`}>
                     <text
                       y={-0.06}
                       textAnchor="middle"
@@ -1039,6 +1107,7 @@ export function FloorMapTab({
                 </g>
               );
             })}
+            </g>
           </svg>
         </div>
 
