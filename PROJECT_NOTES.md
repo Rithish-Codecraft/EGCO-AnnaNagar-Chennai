@@ -38,15 +38,18 @@ Initial Seating: **14 tables** (`T01`–`T14`), capacities `2, 4, 6, 8`, split b
 - **Supabase Region:** `ap-south-1`
 - **Supabase URL:** `https://rzyavhodiplyhstofhew.supabase.co`
 - **Staff Auth Mode:** `STAFF_AUTH_PAUSED = true` (toggleable in `src/config/shop.ts`; `StaffAuthGate` enforces `manager`/`owner` roles via `staff_profiles` once disabled)
-- **Live Vercel URL:** _(pending initial deploy)_
+- **GitHub Repository:** https://github.com/Rithish-Codecraft/EGCO-AnnaNagar-Chennai.git
+- **Live Vercel URL:** https://egco-anna-nagar-east.vercel.app
+- **Menu Catalog Source:** 100% verbatim transcription of the 3 official printed menu photos in `menu/` (**13 courses, 111 items**; Breakfast `Before 12 PM`, Mains `After 12 PM`, Hot 250 ml / Cold 350 ml cans).
 
 ### Migrations (`supabase/migrations/`)
 1. `001_core_schema.sql` — 9 tables (`restaurant_settings`, `restaurant_tables`, `menu_categories`, `menu_items`, `table_sessions`, `orders`, `order_items`, `loyalty_members`, `staff_profiles`)
 2. `002_rls_policies.sql` — RLS enabled; public read on catalog/operational tables, writes gated via RPCs
 3. `003_order_and_table_rpcs.sql` — `place_table_order`, `customer_get_table_state`, `update_order_status`, `manage_table_session`, `update_menu_item`
 4. `004_floor_and_trash_rpcs.sql` — `save_floor_layout`, `trash_order`, `restore_order`, `permanently_delete_order`, `empty_trashed_orders`, `clear_demo_orders_and_sessions`
-5. `005_seed_egco_catalog.sql` — Settings, 14 tables, 7 categories, 25 authentic EGCO dishes
+5. `005_seed_egco_catalog.sql` — Initial settings, 14 tables & seed structure
 6. `006_enable_realtime.sql` — `REPLICA IDENTITY FULL` & `supabase_realtime` publication
+7. `007_exact_printed_menu.sql` — Replaces menu catalog completely with the exact **13 categories / 111 items** from `menu/`
 
 ## 3-Tier Persistence Architecture
 1. **Tier 1:** Supabase PostgreSQL + Realtime (`postgres_changes`)

@@ -2,6 +2,10 @@
 
 Production-grade hospitality SPA for **EGCO — Anna Nagar East** (*Eggs & Specialty Coffee · All-Day Cafe & Continental Kitchen*), located at No. 18/81, F Block, 2nd Main Road, Anna Nagar East, Chennai – 600102.
 
+- **Live Production URL:** https://egco-anna-nagar-east.vercel.app
+- **GitHub Repository:** https://github.com/Rithish-Codecraft/EGCO-AnnaNagar-Chennai.git
+- **Catalog:** Exact **13-course, 111-item** official printed EGCO menu (Food, Beverage & Christmas Menu) transcribed exclusively from `menu/`.
+
 ## Portals
 
 | Route | Portal | Purpose |

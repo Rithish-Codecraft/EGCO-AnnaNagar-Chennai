@@ -5,24 +5,25 @@
 **Status Key:** `[x]` Done · `[/]` In Progress · `[ ]` Pending / Follow-up
 
 ## Completed
-- [x] Research EGCO Anna Nagar East identity, hours, cuisines, and menu items
+- [x] Research EGCO Anna Nagar East identity, hours, and official printed menu photos (`menu/`)
 - [x] Provision Supabase project `egco-anna-nagar-east` (`rzyavhodiplyhstofhew`, `ap-south-1`)
-- [x] Author & apply PostgreSQL migrations `001`–`006` with `SECURITY DEFINER` RPCs and Realtime
-- [x] Seed 14 floor tables, 7 course categories, and 25 authentic EGCO dishes
+- [x] Author & apply PostgreSQL migrations `001`–`007` with `SECURITY DEFINER` RPCs and Realtime
+- [x] Replace menu catalog with exact **13-course / 111-item official printed EGCO menu** (Food, Beverage & Christmas Menu, `Before 12 PM` / `After 12 PM` windows, exact ₹ prices & add-ons)
+- [x] Refine EGCO favicon & QR badge SVG monogram with signature round dark glasses mascot
 - [x] Build Customer QR Ordering Portal (`/`) with arrow-driven 3-step flow, Loyalty bar & live Order Tracker
 - [x] Build Manager POS/KDS (`/manager`) with 3-column Kanban, independent sorting, audio chime & Order Trash
 - [x] Build 2D Interactive Floor Map (`floorGeometry.ts`) with custom angled polygon, drag/snap/rotate, align-to-wall & anti-snap-back guards
 - [x] Build Live Menu & 86 Stock Management and A6 Table QR Print Sheet (no raw URL footer)
 - [x] Build Owner Executive Analytics Suite (`/owner`) with live KPI ribbon, SVG hourly chart, occupancy matrix, catalog mix & CSV export
 - [x] Configure private Vercel Schedule (`@vercel/schedules`) at `api/db-keepalive.ts`
-
-## In Progress
-- [/] Generate & optimize remaining studio dish photographs (`scripts/media-manifest.json` — blocked temporarily by image model HTTP 503 capacity after hero + curry-leaves-benedict)
-- [/] Complete `npm install`, run `npm run build`, verify RPCs & purge test data
-- [/] Deploy live to Vercel, attach Supabase env vars, and verify HTTP 200 across `/`, `/manager`, `/owner`
+- [x] Optimize 26 local images (`hero-banner.jpg` `1600×900` + 25 `800×640` WebP dish images) tracked in `scripts/media-manifest.json`
+- [x] Run clean production build (`tsc -b && vite build`), verify RPCs & purge all test orders (`0` orders, `0` sessions)
+- [x] Push `main` to GitHub (`https://github.com/Rithish-Codecraft/EGCO-AnnaNagar-Chennai.git`)
+- [x] Deploy live to Vercel (`https://egco-anna-nagar-east.vercel.app`) with Supabase env vars configured
 
 ## Upcoming / Client Handoff
+- [ ] Optional: Regenerate remaining non-studio dish photos via `image-generator` once image quota resets (tracked via `source` in `scripts/media-manifest.json`)
+- [ ] Optional: Install the Vercel GitHub App (`https://github.com/apps/vercel`) for automatic deploy-on-push from `EGCO-AnnaNagar-Chennai`
 - [ ] Replace placeholder phone number with official EGCO Anna Nagar East landline/WhatsApp if provided
 - [ ] Collect actual measured floor dimensions if the cafe remodels outdoor seating
 - [ ] Flip `STAFF_AUTH_PAUSED = false` in `src/config/shop.ts` and seed `staff_profiles` once staff accounts are provisioned
-- [ ] Link GitHub remote repository and push `main`
