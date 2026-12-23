@@ -16,7 +16,7 @@
 - [x] Apply `008_update_floorplan_8x8.sql`, `009_rotate_floor_90_left_and_1_to_n.sql`, and `010_default_11_tables_exact_shop_layout.sql` locking the user's exact **11 arranged shop tables** numbered **`1`–`11`** (`1`–`6` indoor, `7`–`11` outdoor) to live Supabase via `save_floor_layout` RPC without changing locations
 - [x] Enforce Google Maps open/close hours (**`7:30 AM – 11:30 PM IST`**) across the entire Customer Portal menu, dish modal, cart checkout, and hero status pill (synced from live `restaurant_settings`)
 - [x] Add Windows keyboard shortcut support (`Delete`/`Backspace`, `Enter`, `Escape`, `Ctrl+Z`/`Ctrl+Y`, `Ctrl+D`, `Ctrl+S`, Arrow nudge, `R` restore) guarded by `isEditableEventTarget()` across Manager Floor Map & KDS Order Trash
-- [x] Build Live Menu & 86 Stock Management and A6 Table QR Print Sheet (no raw URL footer)
+- [x] Build Live Menu & 86 Stock Management and print-safe A6 Table QR Print Sheet with 3 authentic EGCO store color themes (`Ivory & Yolk`, `Golden Yolk`, `Deep Espresso`), solid SVG PDF backdrops (eliminating pink radial-gradient PDF cast), `.print-reset-shell` alignment, and zero raw URL footer
 - [x] Build Owner Executive Analytics Suite (`/owner`) with live KPI ribbon, SVG hourly chart, occupancy matrix, catalog mix & CSV export
 - [x] Configure private Vercel Schedule (`@vercel/schedules`) at `api/db-keepalive.ts`
 - [x] Optimize 26 local images (`hero-banner.jpg` `1600×900` + 25 `800×640` WebP dish images) tracked in `scripts/media-manifest.json`

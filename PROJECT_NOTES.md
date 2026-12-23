@@ -69,6 +69,11 @@ Initial Seating: **11 tables** (exact shop arrangement locked in `DEFAULT_TABLES
 - **Floor Map (`FloorMapTab.tsx`):** Always-on debounced, serialized auto-save (version-guarded with preserved Undo/Redo history & anti-snap-back guards; `Auto-save On` / `Auto-saving...` / `Auto-saved` / `Save failed · Retry` pill) · `Esc` deselects · `Delete`/`Backspace` removes selected unlocked table (Edit mode only; reminds to switch in Live mode) · Arrow keys nudge (`0.25m`, `Shift+Arrow` `0.05m`) · `Ctrl+D` duplicates · `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) undo/redo · `Ctrl+S` forces immediate save.
 - **Kitchen Orders (`KitchenOrdersTab.tsx`):** Click any active or trashed ticket to select · `Esc` deselects · `Delete`/`Backspace` moves active ticket to Order Trash (or permanently deletes selected trashed ticket) · `Enter` advances selected ticket stage · `R` / `Ctrl+Z` restores selected trashed ticket.
 
+### A6 Table QR Print Sheet (`TableQRsTab.tsx` & `src/index.css`)
+- Removed translucent CSS radial gradients (`.brand-luxury-surface`) and `oklab` ring utilities that caused a pink/peach cast in Chromium PDF export.
+- Added 3 authentic EGCO store color themes (persisted in `localStorage` under `egco_qr_card_theme`): **`Ivory & Yolk`** (default, `#FAF7F2` / `#F4C430` / `#1C1510`), **`Golden Yolk`** (`#F4C430` / `#1C1510`), and **`Deep Espresso`** (`#1C1510` / `#F4C430`).
+- Every `.qr-print-card` uses solid full-bleed inline SVG backdrops and a solid SVG table-pill backing so colors export faithfully even when Chrome's *Background graphics* toggle is disabled. Added `.print-reset-shell` on `ManagerPortal` wrappers to keep A6 cards flush at `(0, 0)` with zero raw URL text.
+
 ## 3-Tier Persistence Architecture
 1. **Tier 1:** Supabase PostgreSQL + Realtime (`postgres_changes`)
 2. **Tier 2:** Vite dev server middleware (`/api/orders`, `/api/sessions`, `/api/layout`, `/api/menu` → `.local-dev-store.json`)

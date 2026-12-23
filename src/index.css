@@ -120,6 +120,14 @@
     display: none !important;
   }
 
+  .print-reset-shell {
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    min-height: 0 !important;
+    background: #FFFFFF !important;
+  }
+
   .print-only-sheet {
     display: block !important;
     margin: 0 !important;
@@ -127,6 +135,11 @@
   }
 
   .qr-print-card {
+    position: relative !important;
+    overflow: hidden !important;
+    background-image: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
     width: 105mm !important;
     height: 148mm !important;
     margin: 0 !important;

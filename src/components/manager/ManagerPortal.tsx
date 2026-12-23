@@ -194,7 +194,7 @@ export function ManagerPortal({ onNavigate }: ManagerPortalProps) {
 
   return (
     <StaffAuthGate requiredRole="manager">
-      <div className="flex min-h-screen bg-[#FAF7F2]">
+      <div className="print-reset-shell flex min-h-screen bg-[#FAF7F2]">
         {/* Fixed 256px Dark Espresso Sidebar (Desktop) */}
         <aside className="no-print brand-luxury-surface fixed inset-y-0 left-0 z-40 hidden w-[256px] flex-col border-r border-[#B5883B]/20 text-[#FAF7F2] lg:flex">
           <div className="border-b border-white/10 px-5 py-5">
@@ -310,7 +310,7 @@ export function ManagerPortal({ onNavigate }: ManagerPortalProps) {
         )}
 
         {/* Main Workspace */}
-        <div className="flex min-h-screen flex-1 flex-col lg:pl-[256px]">
+        <div className="print-reset-shell flex min-h-screen flex-1 flex-col lg:pl-[256px]">
           <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[#E7DFD1] bg-[#FFFFFF]/95 px-4 backdrop-blur-md sm:px-6">
             <div className="flex items-center gap-3">
               <button
@@ -332,7 +332,7 @@ export function ManagerPortal({ onNavigate }: ManagerPortalProps) {
             </div>
           </header>
 
-          <main className="flex-1 p-4 sm:p-6">
+          <main className="print-reset-shell flex-1 p-4 sm:p-6">
             {tab === 'kds' && (
               <KitchenOrdersTab
                 orders={orders}
