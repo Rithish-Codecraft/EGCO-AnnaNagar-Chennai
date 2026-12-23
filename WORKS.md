@@ -12,7 +12,8 @@
 - [x] Refine EGCO favicon & QR badge SVG monogram with signature round dark glasses mascot
 - [x] Build Customer QR Ordering Portal (`/`) with arrow-driven 3-step flow, Loyalty bar & live Order Tracker
 - [x] Build Manager POS/KDS (`/manager`) with 3-column Kanban, independent sorting, audio chime & Order Trash
-- [x] Build 2D Interactive Floor Map (`floorGeometry.ts`) with custom angled polygon, drag/snap/rotate, align-to-wall & anti-snap-back guards
+- [x] Build 2D Interactive Floor Map (`floorGeometry.ts`) matching exact **`8m × (5m Indoor + 3m Outdoor)`** layout with Back Door, Main Entrance, Kitchen Entrance, Triangular Counter, drag/snap/rotate, align-to-wall & anti-snap-back guards
+- [x] Apply `008_update_floorplan_8x8.sql` seeding **12 tables** (`T01`–`T12`: 8 indoor, 4 outdoor) to live Supabase
 - [x] Build Live Menu & 86 Stock Management and A6 Table QR Print Sheet (no raw URL footer)
 - [x] Build Owner Executive Analytics Suite (`/owner`) with live KPI ribbon, SVG hourly chart, occupancy matrix, catalog mix & CSV export
 - [x] Configure private Vercel Schedule (`@vercel/schedules`) at `api/db-keepalive.ts`

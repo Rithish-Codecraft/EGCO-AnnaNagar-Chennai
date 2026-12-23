@@ -20,14 +20,17 @@ import {
 import { DEFAULT_TABLES } from '../../config/shop';
 import {
   ARCHITECTURAL_OPENINGS,
+  COUNTER_DIAGONAL,
+  COUNTER_LABEL_POS,
+  COUNTER_POLYGON,
   FLOOR_BOUNDS,
   FLOOR_CORNERS,
   INDOOR_COURTYARD_SPLIT_X,
   alignTableToWall,
+  clampTableInsideFloor,
   createTablePreset,
   getOpeningCoords,
   getPolygonPathD,
-  getSplitLineYAtX,
   snapTablePosition,
 } from '../../lib/floorGeometry';
 import { hasPendingLayoutSave } from '../../lib/dataStore';
@@ -249,10 +252,19 @@ export function FloorMapTab({
       selectedTable.shape,
       draftTables
     );
+    const clamped = clampTableInsideFloor({
+      x: selectedTable.x + 0.85,
+      y: selectedTable.y + 0.45,
+      width: selectedTable.width,
+      depth: selectedTable.depth,
+      rotation: selectedTable.rotation,
+      shape: selectedTable.shape,
+    });
     const placed = {
       ...dup,
-      x: Math.min(13.8, selectedTable.x + 1.2),
-      y: Math.min(8.2, selectedTable.y + 0.6),
+      x: clamped.x,
+      y: clamped.y,
+      zone: clamped.x >= INDOOR_COURTYARD_SPLIT_X ? ('courtyard' as const) : ('indoor' as const),
       width: selectedTable.width,
       depth: selectedTable.depth,
       rotation: selectedTable.rotation,
@@ -330,11 +342,7 @@ export function FloorMapTab({
     return { free, active, delivered };
   }, [draftTables, tableLiveMap]);
 
-  const viewBox = `${FLOOR_BOUNDS.minX - 1.15} ${FLOOR_BOUNDS.minY - 0.85} ${
-    FLOOR_BOUNDS.maxX + 2.3
-  } ${FLOOR_BOUNDS.maxY + 2.0}`;
-
-  const splitBottomY = getSplitLineYAtX(INDOOR_COURTYARD_SPLIT_X);
+  const viewBox = `-1.0 -0.85 ${FLOOR_BOUNDS.maxX + 1.9} ${FLOOR_BOUNDS.maxY + 1.75}`;
 
   return (
     <div className="space-y-4">
@@ -471,71 +479,117 @@ export function FloorMapTab({
               </pattern>
             </defs>
 
-            {/* Floor Polygon Interior */}
+            {/* Floor Polygon Interior (8m × 8m) */}
             <path
               d={getPolygonPathD()}
               fill={mode === 'edit' ? 'url(#egco-grid)' : '#FFFFFF'}
               stroke="#1C1510"
-              strokeWidth="0.14"
+              strokeWidth="0.1"
               strokeLinejoin="round"
             />
             {mode === 'edit' && (
               <path
                 d={getPolygonPathD()}
                 fill="#FFFFFF"
-                fillOpacity="0.45"
+                fillOpacity="0.4"
                 stroke="#1C1510"
-                strokeWidth="0.14"
+                strokeWidth="0.1"
                 strokeLinejoin="round"
                 pointerEvents="none"
               />
             )}
 
-            {/* Subtle Courtyard Zone Wash */}
-            <polygon
-              points={`${INDOOR_COURTYARD_SPLIT_X},0.07 ${FLOOR_CORNERS.B.x - 0.07},0.07 ${FLOOR_CORNERS.C.x - 0.07},${FLOOR_CORNERS.C.y - 0.07} ${INDOOR_COURTYARD_SPLIT_X},${splitBottomY - 0.07}`}
+            {/* Outdoor Zone Wash (x = 5..8, 3m × 8m) */}
+            <rect
+              x={INDOOR_COURTYARD_SPLIT_X}
+              y={0.05}
+              width={FLOOR_CORNERS.B.x - INDOOR_COURTYARD_SPLIT_X - 0.05}
+              height={FLOOR_CORNERS.C.y - 0.1}
               fill="#F3EFE7"
-              fillOpacity="0.65"
+              fillOpacity="0.72"
+              pointerEvents="none"
+            />
+            {/* Indoor / Outdoor Partition Line with Clean Passage Gap */}
+            <line
+              x1={INDOOR_COURTYARD_SPLIT_X}
+              y1={0.05}
+              x2={INDOOR_COURTYARD_SPLIT_X}
+              y2={3.35}
+              stroke="#B5A693"
+              strokeWidth="0.05"
+              strokeDasharray="0.18 0.14"
               pointerEvents="none"
             />
             <line
               x1={INDOOR_COURTYARD_SPLIT_X}
-              y1={0.1}
+              y1={4.65}
               x2={INDOOR_COURTYARD_SPLIT_X}
-              y2={splitBottomY - 0.1}
-              stroke="#C9BDAE"
-              strokeWidth="0.045"
-              strokeDasharray="0.22 0.16"
+              y2={7.95}
+              stroke="#B5A693"
+              strokeWidth="0.05"
+              strokeDasharray="0.18 0.14"
               pointerEvents="none"
             />
 
+            {/* Triangular Counter between Kitchen Entrance & Main Entrance */}
+            <g pointerEvents="none">
+              <path
+                d={getPolygonPathD(COUNTER_POLYGON)}
+                fill="#2A1F17"
+                stroke="#B5883B"
+                strokeWidth="0.065"
+                strokeLinejoin="round"
+              />
+              <line
+                x1={COUNTER_DIAGONAL.start.x + 0.06}
+                y1={COUNTER_DIAGONAL.start.y + 0.16}
+                x2={COUNTER_DIAGONAL.end.x - 0.16}
+                y2={COUNTER_DIAGONAL.end.y - 0.06}
+                stroke="#D49A45"
+                strokeWidth="0.03"
+                strokeOpacity="0.75"
+              />
+              <text
+                x={COUNTER_LABEL_POS.x}
+                y={COUNTER_LABEL_POS.y}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill="#F2DFC4"
+                fontSize="0.24"
+                fontWeight="800"
+                letterSpacing="0.04"
+              >
+                COUNTER
+              </text>
+            </g>
+
             {/* Zone Watermark Labels */}
             <text
-              x={4.5}
-              y={0.68}
+              x={2.5}
+              y={0.62}
               textAnchor="middle"
               fill="#9A8B7C"
-              fontSize="0.28"
+              fontSize="0.22"
               fontWeight="700"
-              letterSpacing="0.08"
+              letterSpacing="0.06"
               pointerEvents="none"
             >
-              SUNLIT INDOOR CAFE
+              INDOOR
             </text>
             <text
-              x={11.95}
-              y={0.68}
+              x={6.5}
+              y={0.62}
               textAnchor="middle"
               fill="#9A8B7C"
-              fontSize="0.28"
+              fontSize="0.22"
               fontWeight="700"
-              letterSpacing="0.08"
+              letterSpacing="0.06"
               pointerEvents="none"
             >
-              CANOPY COURTYARD
+              OUTDOOR
             </text>
 
-            {/* Architectural Openings (Clean labels, NO outer meter dimensions) */}
+            {/* Architectural Openings (Clean labels, NO outer meter clutter) */}
             {ARCHITECTURAL_OPENINGS.map((op) => {
               const geo = getOpeningCoords(op);
               const color =
@@ -543,11 +597,13 @@ export function FloorMapTab({
                   ? '#B5883B'
                   : op.kind === 'kitchen'
                     ? '#6B3E26'
-                    : '#2563EB';
+                    : '#475569';
               const labelPos =
                 op.kind === 'entrance'
-                  ? { x: geo.center.x, y: geo.center.y + 0.62 }
-                  : { x: geo.center.x - 0.42, y: geo.center.y };
+                  ? { x: geo.center.x, y: geo.center.y + 0.46 }
+                  : op.kind === 'back_door'
+                    ? { x: geo.center.x, y: geo.center.y - 0.38 }
+                    : { x: geo.center.x - 0.44, y: geo.center.y };
 
               return (
                 <g key={op.id} pointerEvents="none">
@@ -557,7 +613,7 @@ export function FloorMapTab({
                     x2={geo.p2.x}
                     y2={geo.p2.y}
                     stroke="#FAF7F2"
-                    strokeWidth="0.24"
+                    strokeWidth="0.18"
                   />
                   <line
                     x1={geo.p1.x}
@@ -565,8 +621,8 @@ export function FloorMapTab({
                     x2={geo.p2.x}
                     y2={geo.p2.y}
                     stroke={color}
-                    strokeWidth="0.09"
-                    strokeDasharray={op.kind === 'entrance' ? undefined : '0.18 0.1'}
+                    strokeWidth="0.075"
+                    strokeDasharray={op.kind === 'entrance' ? undefined : '0.14 0.08'}
                   />
                   <text
                     x={labelPos.x}
@@ -574,12 +630,12 @@ export function FloorMapTab({
                     textAnchor="middle"
                     dominantBaseline="middle"
                     fill={color}
-                    fontSize="0.28"
+                    fontSize="0.22"
                     fontWeight="700"
                     transform={
-                      op.kind === 'entrance'
-                        ? `rotate(${geo.angleDeg} ${labelPos.x} ${labelPos.y})`
-                        : `rotate(-90 ${labelPos.x} ${labelPos.y})`
+                      op.kind === 'kitchen'
+                        ? `rotate(-90 ${labelPos.x} ${labelPos.y})`
+                        : undefined
                     }
                   >
                     {op.shortLabel}
@@ -621,7 +677,7 @@ export function FloorMapTab({
                       r={table.width / 2}
                       fill={st.fill}
                       stroke={isSelected ? '#1C1510' : st.stroke}
-                      strokeWidth={isSelected ? 0.11 : 0.065}
+                      strokeWidth={isSelected ? 0.08 : 0.05}
                     />
                   ) : (
                     <rect
@@ -629,10 +685,10 @@ export function FloorMapTab({
                       y={-table.depth / 2}
                       width={table.width}
                       height={table.depth}
-                      rx={0.18}
+                      rx={0.14}
                       fill={st.fill}
                       stroke={isSelected ? '#1C1510' : st.stroke}
-                      strokeWidth={isSelected ? 0.11 : 0.065}
+                      strokeWidth={isSelected ? 0.08 : 0.05}
                     />
                   )}
 
@@ -643,21 +699,21 @@ export function FloorMapTab({
                       textAnchor="middle"
                       dominantBaseline="middle"
                       fill={st.text}
-                      fontSize="0.29"
+                      fontSize="0.22"
                       fontWeight="800"
                     >
                       {table.label}
                     </text>
                     <text
-                      y={0.22}
+                      y={0.16}
                       textAnchor="middle"
                       dominantBaseline="middle"
                       fill={st.text}
-                      fontSize="0.18"
+                      fontSize="0.14"
                       fontWeight="600"
                       opacity="0.82"
                     >
-                      {table.capacity} seats{table.is_locked && mode === 'edit' ? ' · 🔒' : ''}
+                      {table.capacity}S{table.is_locked && mode === 'edit' ? ' · 🔒' : ''}
                     </text>
                   </g>
                 </g>

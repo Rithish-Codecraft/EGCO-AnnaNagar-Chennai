@@ -23,22 +23,27 @@ export interface ArchitecturalOpening {
   t: number;
   /** Width of opening in meters */
   width: number;
-  kind: 'kitchen' | 'wash' | 'entrance';
+  kind: 'kitchen' | 'back_door' | 'entrance';
 }
 
 /**
- * EGCO — Anna Nagar East custom floorplan polygon in real-world meters:
- *   A(0, 0)  ── 15.0m ──  B(15, 0)
- *     |                      |
- *   7.5m                   9.5m
- *     |                      |
- *   D(0, 7.5) ─ 15.13m ─  C(15, 9.5)   (angled front facade ~7.59°)
+ * EGCO — Anna Nagar East real-world floorplan: 8m × (5m Indoor + 3m Outdoor)
+ *
+ *   A(0,0) ── [Back Door @ 2.5,0] ── (5,0) ── Outdoor (3m) ── B(8,0)
+ *     |                                :                        |
+ *   [Kitchen                           :  (passage)             |
+ *    Entrance     5m × 8m INDOOR       :          3m × 8m       |
+ *    @ 0,4.0]                          :          OUTDOOR       |
+ *     |\                               :                        |
+ *     | \ Counter                      :                        |
+ *     |  \ (triangle)                  :                        |
+ *   D(0,8) ── [Main Entrance @ 2.5,8]─ (5,8) ──────────────── C(8,8)
  */
 export const FLOOR_CORNERS = {
   A: { x: 0, y: 0 },
-  B: { x: 15, y: 0 },
-  C: { x: 15, y: 9.5 },
-  D: { x: 0, y: 7.5 },
+  B: { x: 8, y: 0 },
+  C: { x: 8, y: 8 },
+  D: { x: 0, y: 8 },
 } as const;
 
 export const FLOOR_POLYGON: Point2D[] = [
@@ -51,10 +56,28 @@ export const FLOOR_POLYGON: Point2D[] = [
 export const FLOOR_BOUNDS = {
   minX: 0,
   minY: 0,
-  maxX: 15,
-  maxY: 9.5,
-  padding: 1.0,
+  maxX: 8,
+  maxY: 8,
+  padding: 0.9,
 } as const;
+
+export const INDOOR_COURTYARD_SPLIT_X = 5.0;
+
+/**
+ * Triangular counter between Kitchen Entrance (0, 4.0) and Main Entrance (2.5, 8.0)
+ */
+export const COUNTER_POLYGON: Point2D[] = [
+  { x: 0, y: 4.85 },
+  { x: 0, y: 8 },
+  { x: 1.75, y: 8 },
+];
+
+export const COUNTER_DIAGONAL = {
+  start: { x: 0, y: 4.85 },
+  end: { x: 1.75, y: 8 },
+} as const;
+
+export const COUNTER_LABEL_POS: Point2D = { x: 0.62, y: 6.95 };
 
 export const WALL_SEGMENTS: WallSegment[] = [
   makeWall('A-B', FLOOR_CORNERS.A, FLOOR_CORNERS.B),
@@ -71,12 +94,10 @@ function makeWall(id: WallSegment['id'], start: Point2D, end: Point2D): WallSegm
   if (angleDeg < 0) angleDeg += 180;
   if (angleDeg >= 180) angleDeg -= 180;
 
-  // Candidate normals
   const n1 = { x: -dy / length, y: dx / length };
   const n2 = { x: dy / length, y: -dx / length };
-  // Interior centroid approx (7.5, 4.25)
   const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
-  const toCenter = { x: 7.5 - mid.x, y: 4.25 - mid.y };
+  const toCenter = { x: 4 - mid.x, y: 4 - mid.y };
   const dot = n1.x * toCenter.x + n1.y * toCenter.y;
   const inwardNormal = dot >= 0 ? n1 : n2;
 
@@ -85,43 +106,40 @@ function makeWall(id: WallSegment['id'], start: Point2D, end: Point2D): WallSegm
 
 export const ARCHITECTURAL_OPENINGS: ArchitecturalOpening[] = [
   {
-    id: 'kitchen-bar',
-    wallId: 'A-D',
-    label: 'Kitchen & Coffee Bar',
-    shortLabel: 'Kitchen & Bar',
-    t: 0.25,
-    width: 2.3,
-    kind: 'kitchen',
+    id: 'back-door',
+    wallId: 'A-B',
+    label: 'Back Door',
+    shortLabel: 'Back Door',
+    t: 2.5 / 8,
+    width: 1.2,
+    kind: 'back_door',
   },
   {
-    id: 'hand-wash',
-    wallId: 'A-D',
-    label: 'Customer Hand Wash',
-    shortLabel: 'Hand Wash',
-    t: 0.8,
-    width: 1.4,
-    kind: 'wash',
-  },
-  {
-    id: 'main-entrance',
+    id: 'front-entrance',
     wallId: 'D-C',
     label: 'Main Entrance',
     shortLabel: 'Main Entrance',
-    t: 0.5,
-    width: 2.2,
+    t: 2.5 / 8,
+    width: 1.4,
     kind: 'entrance',
   },
+  {
+    id: 'kitchen-entrance',
+    wallId: 'A-D',
+    label: 'Kitchen Entrance',
+    shortLabel: 'Kitchen Entrance',
+    t: 0.5,
+    width: 1.3,
+    kind: 'kitchen',
+  },
 ];
-
-export const INDOOR_COURTYARD_SPLIT_X = 8.95;
 
 export function getPolygonPathD(poly: Point2D[] = FLOOR_POLYGON): string {
   return poly.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(' ') + ' Z';
 }
 
-export function getSplitLineYAtX(x: number): number {
-  const t = (x - FLOOR_CORNERS.D.x) / (FLOOR_CORNERS.C.x - FLOOR_CORNERS.D.x);
-  return FLOOR_CORNERS.D.y + t * (FLOOR_CORNERS.C.y - FLOOR_CORNERS.D.y);
+export function getSplitLineYAtX(_x: number): number {
+  return FLOOR_CORNERS.D.y;
 }
 
 export function snapToGrid(value: number, step = 0.25): number {
@@ -157,13 +175,34 @@ export function getTableEffectiveRadius(table: Pick<FloorTable, 'width' | 'depth
 }
 
 /**
- * Clamps a table center point safely inside the EGCO polygon respecting table half-extents.
+ * Clamps a table center point safely inside the 8m × 8m shop rectangle
+ * and projects it outside the triangular counter zone if it overlaps.
  */
-export function clampTableInsideFloor(table: Pick<FloorTable, 'x' | 'y' | 'width' | 'depth' | 'rotation' | 'shape'>): Point2D {
-  const pad = Math.min(table.width, table.depth) / 2 + 0.18;
-  const x = Math.max(FLOOR_CORNERS.A.x + pad, Math.min(FLOOR_CORNERS.B.x - pad, table.x));
-  const maxYAtX = getSplitLineYAtX(x) - pad - 0.15;
-  const y = Math.max(FLOOR_CORNERS.A.y + pad, Math.min(maxYAtX, table.y));
+export function clampTableInsideFloor(
+  table: Pick<FloorTable, 'x' | 'y' | 'width' | 'depth' | 'rotation' | 'shape'>
+): Point2D {
+  const pad = Math.min(table.width, table.depth) / 2 + 0.12;
+  let x = Math.max(FLOOR_CORNERS.A.x + pad, Math.min(FLOOR_CORNERS.B.x - pad, table.x));
+  let y = Math.max(FLOOR_CORNERS.A.y + pad, Math.min(FLOOR_CORNERS.D.y - pad, table.y));
+
+  // Keep tables outside the triangular counter bounded by (0, 4.85) -> (1.75, 8)
+  const a = COUNTER_DIAGONAL.start;
+  const b = COUNTER_DIAGONAL.end;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy);
+  // Outward unit normal pointing into the indoor dining area (+x, -y)
+  const nx = dy / len;
+  const ny = -dx / len;
+  const clearance = pad + 0.12;
+
+  const signedDist = (x - a.x) * nx + (y - a.y) * ny;
+  if (signedDist < clearance && y > a.y - clearance && x < b.x + clearance) {
+    const push = clearance - signedDist;
+    x = Math.min(FLOOR_CORNERS.B.x - pad, x + nx * push);
+    y = Math.max(FLOOR_CORNERS.A.y + pad, y + ny * push);
+  }
+
   return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };
 }
 
@@ -191,7 +230,7 @@ export function findNearestWall(point: Point2D): {
   return best;
 }
 
-export function alignTableToWall(table: FloorTable, wallId?: WallSegment['id'], margin = 0.22): FloorTable {
+export function alignTableToWall(table: FloorTable, wallId?: WallSegment['id'], margin = 0.16): FloorTable {
   const wall = wallId
     ? WALL_SEGMENTS.find((w) => w.id === wallId) || findNearestWall({ x: table.x, y: table.y }).wall
     : findNearestWall({ x: table.x, y: table.y }).wall;
@@ -203,7 +242,6 @@ export function alignTableToWall(table: FloorTable, wallId?: WallSegment['id'], 
     y: closest.y + wall.inwardNormal.y * offsetDist,
   };
 
-  // Clamp along wall nicely
   const clamped = clampTableInsideFloor({
     ...table,
     x: candidate.x,
@@ -237,9 +275,9 @@ export function snapTablePosition(
 
   if (options.wallSnap) {
     const nearest = findNearestWall({ x, y });
-    const snapThreshold = table.depth / 2 + 0.55;
+    const snapThreshold = table.depth / 2 + 0.42;
     if (nearest.dist <= snapThreshold) {
-      const offsetDist = table.depth / 2 + 0.2;
+      const offsetDist = table.depth / 2 + 0.16;
       x = nearest.closest.x + nearest.wall.inwardNormal.x * offsetDist;
       y = nearest.closest.y + nearest.wall.inwardNormal.y * offsetDist;
       rotation = nearest.wall.angleDeg;
@@ -295,22 +333,31 @@ export function getNextTableCode(existing: FloorTable[]): string {
 export function createTablePreset(capacity: 2 | 4 | 6 | 8, shape: 'rect' | 'round', existing: FloorTable[]): FloorTable {
   const code = getNextTableCode(existing);
   const sizeByCap: Record<number, { width: number; depth: number }> = {
-    2: shape === 'round' ? { width: 1.0, depth: 1.0 } : { width: 1.0, depth: 0.85 },
-    4: shape === 'round' ? { width: 1.25, depth: 1.25 } : { width: 1.5, depth: 1.0 },
-    6: shape === 'round' ? { width: 1.55, depth: 1.55 } : { width: 2.1, depth: 1.1 },
-    8: shape === 'round' ? { width: 1.8, depth: 1.8 } : { width: 2.45, depth: 1.2 },
+    2: shape === 'round' ? { width: 0.75, depth: 0.75 } : { width: 0.8, depth: 0.7 },
+    4: shape === 'round' ? { width: 0.95, depth: 0.95 } : { width: 1.15, depth: 0.75 },
+    6: shape === 'round' ? { width: 1.2, depth: 1.2 } : { width: 1.55, depth: 0.8 },
+    8: shape === 'round' ? { width: 1.4, depth: 1.4 } : { width: 1.9, depth: 0.85 },
   };
-  const size = sizeByCap[capacity] || { width: 1.4, depth: 1.0 };
+  const size = sizeByCap[capacity] || { width: 1.1, depth: 0.75 };
   const idx = existing.length;
-  const x = snapToGrid(3.5 + ((idx * 1.4) % 8), 0.25);
-  const y = snapToGrid(2.5 + (Math.floor(idx / 5) * 1.6) % 4, 0.25);
+  const rawX = snapToGrid(2.2 + ((idx * 1.15) % 4.3), 0.25);
+  const rawY = snapToGrid(1.5 + ((Math.floor(idx / 4) * 1.2) % 4.5), 0.25);
+  const clamped = clampTableInsideFloor({
+    x: rawX,
+    y: rawY,
+    width: size.width,
+    depth: size.depth,
+    rotation: 0,
+    shape,
+  });
+
   return {
     code,
     label: code,
     capacity,
-    zone: x >= INDOOR_COURTYARD_SPLIT_X ? 'courtyard' : 'indoor',
-    x,
-    y,
+    zone: clamped.x >= INDOOR_COURTYARD_SPLIT_X ? 'courtyard' : 'indoor',
+    x: clamped.x,
+    y: clamped.y,
     width: size.width,
     depth: size.depth,
     rotation: 0,

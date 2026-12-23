@@ -16,20 +16,23 @@
   - Ultra-Light Wash: `#FBF5EC`
   - Canvas `#FAF7F2` · Porcelain `#FFFFFF` · Hairline `#E7DFD1` · Burnished Brass `#B5883B`
 
-## 2D Custom-Polygon Floorplan Geometry
+## 2D Custom Floorplan Geometry
 
-Real-world meter coordinates in `src/lib/floorGeometry.ts`:
-- `A(0, 0)` → `B(15, 0)` (`15m`)
-- `B(15, 0)` → `C(15, 9.5)` (`9.5m`)
-- `A(0, 0)` → `D(0, 7.5)` (`7.5m`)
-- `D(0, 7.5)` → `C(15, 9.5)` (angled front facade ~`15.13m`, ~`7.59°`)
+Real-world meter coordinates in `src/lib/floorGeometry.ts` — **`8m × (5m Indoor + 3m Outdoor)`**:
+- Outer boundary: `A(0, 0)` → `B(8, 0)` → `C(8, 8)` → `D(0, 8)` (`8m × 8m`)
+- Split partition: `x = 5.0m` with open passage (`y = 3.35..4.65m`)
+  - **Indoor:** `5m × 8m` (`x ∈ [0, 5]`)
+  - **Outdoor:** `3m × 8m` (`x ∈ [5, 8]`)
 
-Openings (clean labels, no outer meter clutter):
-- **Kitchen & Coffee Bar** on wall `A–D` near `A`
-- **Customer Hand Wash** on wall `A–D` near `D`
-- **Main Entrance** centered on angled wall `D–C`
+Architectural Openings (clean labels, no outer meter clutter):
+- **Back Door:** centered on the Indoor top edge `(2.5, 0)`
+- **Main Entrance:** centered on the Indoor bottom edge `(2.5, 8)`
+- **Kitchen Entrance:** centered on the left Indoor wall `(0, 4.0)` opposite the Outdoor section
 
-Initial Seating: **14 tables** (`T01`–`T14`), capacities `2, 4, 6, 8`, split between `Sunlit Indoor Cafe` and `Canopy Courtyard`.
+Fixtures:
+- **Triangular Counter:** `(0, 4.85)`, `(0, 8)`, `(1.75, 8)` filling the corner between Kitchen Entrance and Main Entrance (enforced with collision push-out in `clampTableInsideFloor()`).
+
+Initial Seating: **12 tables** (`T01`–`T12`): `8` Indoor + `4` Outdoor, capacities `2, 4, 6`.
 
 ## Infrastructure & Database
 
