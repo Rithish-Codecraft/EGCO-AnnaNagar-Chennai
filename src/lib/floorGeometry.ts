@@ -28,17 +28,21 @@ export interface ArchitecturalOpening {
 
 /**
  * EGCO — Anna Nagar East real-world floorplan (rotated 90° left): 8m × (3m Outdoor + 5m Indoor)
+ * Flanked by full-length 1m Back Pathway (left) and 1m Front Pathway (right).
+ * Solid full-width dividing wall at y = 3.0m — NO direct indoor ↔ outdoor passage.
  *
- *   A(0,0) ──────────────────── Outdoor (8m × 3m) ──────────────────── B(8,0)
- *     |                                                                  |
- *     | ························· (passage) ···························· |  y = 3.0m
- *     |                                                                  |
- *   [Back Door                   8m × 5m INDOOR                    [Main Entrance
- *    @ 0,5.5]                                                       @ 8,5.5]
- *     |                                          ┌──────────────┐        |
- *     |                                          │   Counter    │        |
- *     |                                          │ 3.15 × 1.75m │        |
- *   D(0,8) ──────────────── [Kitchen Entrance @ 4,8] ──────────────── C(8,8)
+ *   [-1,0]      A(0,0) ──────────────── Outdoor (8m × 3m) ──────────────── B(8,0)      [9,0]
+ *    Back         |                                                          |        Front
+ *   Pathway     (open)                                                     (open)    Pathway
+ *    (1m)         |                                                          |         (1m)
+ *    full       A'(0,3) ════════════════ SOLID WALL (no door) ════════════ B'(8,3)     full
+ *   length        |                                                          |        length
+ *     │       [Back Door                 8m × 5m INDOOR                 [Main Entrance   │
+ *     │        @ 0,5.5]                                                  @ 8,5.5]        │
+ *     │           |                                    ┌──────────────┐      |           │
+ *     │           |                                    │   Counter    │      |           │
+ *     │           |                                    │ 3.15 × 1.75m │      |           │
+ *   [-1,8]      D(0,8) ──────────── [Kitchen Entrance @ 4,8] ───────────── C(8,8)      [9,8]
  */
 export const FLOOR_CORNERS = {
   A: { x: 0, y: 0 },
@@ -62,8 +66,25 @@ export const FLOOR_BOUNDS = {
   padding: 0.9,
 } as const;
 
-/** Horizontal split: y < 3.0 is Outdoor (top 8m × 3m), y >= 3.0 is Indoor (bottom 8m × 5m). */
+/** Horizontal solid wall split: y < 3.0 is Outdoor (top 8m × 3m), y >= 3.0 is Indoor (bottom 8m × 5m). */
 export const INDOOR_OUTDOOR_SPLIT_Y = 3.0;
+
+/** Full-length 1m exterior walkways connecting Front/Back Indoor doors to Outdoor seating. */
+export const PATHWAY_WIDTH = 1.0;
+
+export const BACK_PATHWAY_RECT = {
+  x: -PATHWAY_WIDTH,
+  y: 0,
+  width: PATHWAY_WIDTH,
+  height: FLOOR_BOUNDS.maxY,
+} as const;
+
+export const FRONT_PATHWAY_RECT = {
+  x: FLOOR_BOUNDS.maxX,
+  y: 0,
+  width: PATHWAY_WIDTH,
+  height: FLOOR_BOUNDS.maxY,
+} as const;
 
 /**
  * Rectangular counter (3.15m × 1.75m) in bottom-right corner between Kitchen Entrance (4, 8) and Main Entrance (8, 5.5)
@@ -202,6 +223,14 @@ export function clampTableInsideFloor(
     } else {
       y = Math.max(FLOOR_CORNERS.A.y + pad, minCounterY);
     }
+  }
+
+  // Keep tables clear of the solid Indoor / Outdoor dividing wall at y = INDOOR_OUTDOOR_SPLIT_Y
+  if (Math.abs(y - INDOOR_OUTDOOR_SPLIT_Y) < pad) {
+    y =
+      y < INDOOR_OUTDOOR_SPLIT_Y
+        ? Math.max(FLOOR_CORNERS.A.y + pad, INDOOR_OUTDOOR_SPLIT_Y - pad)
+        : Math.min(FLOOR_CORNERS.D.y - pad, INDOOR_OUTDOOR_SPLIT_Y + pad);
   }
 
   return { x: Number(x.toFixed(2)), y: Number(y.toFixed(2)) };

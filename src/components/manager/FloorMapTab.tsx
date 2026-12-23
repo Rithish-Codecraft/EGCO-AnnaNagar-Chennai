@@ -21,10 +21,12 @@ import {
 import { DEFAULT_TABLES } from '../../config/shop';
 import {
   ARCHITECTURAL_OPENINGS,
+  BACK_PATHWAY_RECT,
   COUNTER_LABEL_POS,
   COUNTER_RECT,
   FLOOR_BOUNDS,
   FLOOR_CORNERS,
+  FRONT_PATHWAY_RECT,
   INDOOR_OUTDOOR_SPLIT_Y,
   alignTableToWall,
   clampTableInsideFloor,
@@ -96,17 +98,26 @@ export function FloorMapTab({
   const [wallSnap, setWallSnap] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [autoSaveState, setAutoSaveState] = useState<'idle' | 'pending' | 'saving' | 'saved' | 'error'>('idle');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   // Live walk-in seating controls
   const [walkInGuests, setWalkInGuests] = useState(2);
   const [walkInName, setWalkInName] = useState('');
 
-  // Anti-snap-back guards for drag & post-save cooldown
+  // Anti-snap-back guards for drag, serialized auto-save & post-save cooldown
   const svgRef = useRef<SVGSVGElement | null>(null);
   const isDraggingRef = useRef(false);
   const isSavingRef = useRef(false);
   const lastSavedAtRef = useRef(0);
+  const latestDraftRef = useRef<FloorTable[]>(remoteTables);
+  const editVersionRef = useRef(0);
+  const dirtyRef = useRef(false);
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queuedSaveRef = useRef(false);
+  const onSaveLayoutRef = useRef(onSaveLayout);
+  onSaveLayoutRef.current = onSaveLayout;
+  dirtyRef.current = dirty;
   const dragOffsetRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
   const dragStartSnapshotRef = useRef<FloorTable[] | null>(null);
 
@@ -120,12 +131,82 @@ export function FloorMapTab({
     if (isDraggingRef.current || isSavingRef.current || hasPendingLayoutSave() || cooldownActive) {
       return;
     }
+    latestDraftRef.current = remoteTables;
     setDraftTables(remoteTables);
   }, [remoteTables, mode, dirty]);
 
   const showToast = useCallback((msg: string) => {
     setFeedback(msg);
     setTimeout(() => setFeedback((prev) => (prev === msg ? null : prev)), 2400);
+  }, []);
+
+  const scheduleAutoSaveRef = useRef<(delayMs?: number) => void>(() => {});
+
+  const flushAutoSave = useCallback(async () => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    if (isDraggingRef.current) return;
+    if (isSavingRef.current) {
+      queuedSaveRef.current = true;
+      return;
+    }
+
+    const versionAtStart = editVersionRef.current;
+    const snapshot = latestDraftRef.current;
+
+    setSaving(true);
+    isSavingRef.current = true;
+    setAutoSaveState('saving');
+    try {
+      await onSaveLayoutRef.current(snapshot);
+      lastSavedAtRef.current = Date.now();
+      // Keep undo/redo history intact and never overwrite newer edits made mid-flight
+      if (editVersionRef.current === versionAtStart) {
+        setDirty(false);
+        setAutoSaveState('saved');
+      }
+    } catch (err) {
+      setAutoSaveState('error');
+      showToast(err instanceof Error ? err.message : 'Auto-save failed — click Retry');
+    } finally {
+      isSavingRef.current = false;
+      setSaving(false);
+      if (queuedSaveRef.current || editVersionRef.current !== versionAtStart) {
+        queuedSaveRef.current = false;
+        scheduleAutoSaveRef.current(150);
+      }
+    }
+  }, [showToast]);
+
+  const scheduleAutoSave = useCallback(
+    (delayMs = 400) => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+      }
+      setAutoSaveState('pending');
+      autoSaveTimerRef.current = setTimeout(() => {
+        autoSaveTimerRef.current = null;
+        void flushAutoSave();
+      }, delayMs);
+    },
+    [flushAutoSave]
+  );
+
+  scheduleAutoSaveRef.current = scheduleAutoSave;
+
+  // Flush any pending unsaved layout best-effort on unmount (e.g. switching tabs)
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimerRef.current) {
+        clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+      if (dirtyRef.current && !isSavingRef.current) {
+        void onSaveLayoutRef.current(latestDraftRef.current);
+      }
+    };
   }, []);
 
   const tableLiveMap = useMemo(() => {
@@ -168,10 +249,13 @@ export function FloorMapTab({
     setFuture([]);
   }
 
-  function updateDraft(next: FloorTable[], recordHistory = true) {
-    if (recordHistory) pushHistory(draftTables);
+  function updateDraft(next: FloorTable[], recordHistory = true, saveDelayMs = 350) {
+    if (recordHistory) pushHistory(latestDraftRef.current);
+    editVersionRef.current += 1;
+    latestDraftRef.current = next;
     setDraftTables(next);
     setDirty(true);
+    scheduleAutoSave(saveDelayMs);
   }
 
   function clientToSvgMeters(clientX: number, clientY: number): { x: number; y: number } {
@@ -206,8 +290,14 @@ export function FloorMapTab({
     const targetX = svgPt.x + dragOffsetRef.current.dx;
     const targetY = svgPt.y + dragOffsetRef.current.dy;
     const snapped = snapTablePosition(table, targetX, targetY, { gridSnap, wallSnap });
-    setDraftTables((prev) => prev.map((t) => (t.code === table.code ? snapped : t)));
+    setDraftTables((prev) => {
+      const next = prev.map((t) => (t.code === table.code ? snapped : t));
+      latestDraftRef.current = next;
+      return next;
+    });
+    editVersionRef.current += 1;
     setDirty(true);
+    setAutoSaveState('pending');
   }
 
   function handlePointerUpTable(e: React.PointerEvent) {
@@ -222,24 +312,31 @@ export function FloorMapTab({
     } catch {
       // ignore
     }
+    scheduleAutoSave(250);
   }
 
   function handleUndo() {
     if (history.length === 0) return;
     const prev = history[history.length - 1];
     setHistory((h) => h.slice(0, -1));
-    setFuture((f) => [draftTables, ...f]);
+    setFuture((f) => [latestDraftRef.current, ...f]);
+    editVersionRef.current += 1;
+    latestDraftRef.current = prev;
     setDraftTables(prev);
     setDirty(true);
+    scheduleAutoSave(300);
   }
 
   function handleRedo() {
     if (future.length === 0) return;
     const next = future[0];
     setFuture((f) => f.slice(1));
-    setHistory((h) => [...h, draftTables]);
+    setHistory((h) => [...h, latestDraftRef.current]);
+    editVersionRef.current += 1;
+    latestDraftRef.current = next;
     setDraftTables(next);
     setDirty(true);
+    scheduleAutoSave(300);
   }
 
   function handleAddPreset(capacity: 2 | 4 | 6 | 8, shape: 'rect' | 'round') {
@@ -289,7 +386,7 @@ export function FloorMapTab({
     const deletedCode = selectedTable.code;
     updateDraft(draftTables.filter((t) => t.code !== deletedCode));
     setSelectedCode(null);
-    showToast(`Deleted Table ${deletedCode} — Ctrl+Z to undo or Save Layout`);
+    showToast(`Deleted Table ${deletedCode} — auto-saving (Ctrl+Z to undo)`);
   }
 
   function handleNudgeSelected(dx: number, dy: number) {
@@ -339,44 +436,30 @@ export function FloorMapTab({
       draftTables.map((t) =>
         t.code === selectedTable.code ? { ...t, rotation: angle, aligned_wall: null } : t
       ),
-      false
+      false,
+      450
     );
   }
 
   function handleResetDefaults() {
     updateDraft(DEFAULT_TABLES.map((t) => ({ ...t })));
-    showToast('Reset to EGCO default layout — click Save');
+    showToast('Reset to EGCO default layout — auto-saving');
   }
 
   function handleRotateAllLeft() {
     updateDraft(draftTables.map((t) => rotateTable90Left(t)));
-    showToast('Rotated all tables 90° left — click Save Layout');
+    showToast('Rotated all tables 90° left — auto-saving');
   }
 
   function handleRenumberSequential() {
     const next = renumberTablesSequential(draftTables);
     updateDraft(next);
     setSelectedCode(null);
-    showToast(`Renumbered tables 1–${next.length} — click Save Layout`);
+    showToast(`Renumbered tables 1–${next.length} — auto-saving`);
   }
 
   async function handleSave() {
-    setSaving(true);
-    isSavingRef.current = true;
-    try {
-      const saved = await onSaveLayout(draftTables);
-      lastSavedAtRef.current = Date.now();
-      setDraftTables(saved);
-      setDirty(false);
-      setHistory([]);
-      setFuture([]);
-      showToast('Floor layout saved live!');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Save failed');
-    } finally {
-      isSavingRef.current = false;
-      setSaving(false);
-    }
+    await flushAutoSave();
   }
 
   const keydownHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
@@ -462,7 +545,7 @@ export function FloorMapTab({
     return { free, active, delivered };
   }, [draftTables, tableLiveMap]);
 
-  const viewBox = `-0.95 -0.65 ${FLOOR_BOUNDS.maxX + 1.9} ${FLOOR_BOUNDS.maxY + 1.65}`;
+  const viewBox = `-1.35 -0.45 ${FLOOR_BOUNDS.maxX + 2.7} ${FLOOR_BOUNDS.maxY + 1.4}`;
 
   return (
     <div className="space-y-4">
@@ -473,7 +556,12 @@ export function FloorMapTab({
           <div className="inline-flex rounded-xl border border-[#E7DFD1] bg-[#FAF7F2] p-1">
             <button
               type="button"
-              onClick={() => setMode('live')}
+              onClick={() => {
+                if (dirty || autoSaveState === 'pending') {
+                  void flushAutoSave();
+                }
+                setMode('live');
+              }}
               className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
                 mode === 'live' ? 'bg-[#1C1510] text-[#F2DFC4]' : 'text-[#6C5D50]'
               }`}
@@ -578,10 +666,31 @@ export function FloorMapTab({
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#6B3E26] px-4 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#56301C] disabled:opacity-50"
+              title={
+                autoSaveState === 'error'
+                  ? 'Click to retry auto-save'
+                  : 'Changes auto-save automatically (Ctrl+S to force save now)'
+              }
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition disabled:opacity-75 ${
+                autoSaveState === 'error'
+                  ? 'border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                  : autoSaveState === 'saving' || autoSaveState === 'pending'
+                    ? 'border-[#D49A45] bg-[#FBF5EC] text-[#6B3E26]'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+              }`}
             >
-              <Save className="h-3.5 w-3.5" />
-              {saving ? 'Saving...' : dirty ? 'Save Layout*' : 'Save Layout'}
+              {autoSaveState === 'error' ? (
+                <Save className="h-3.5 w-3.5" />
+              ) : (
+                <CheckCircle2 className="h-3.5 w-3.5" />
+              )}
+              {autoSaveState === 'error'
+                ? 'Save failed · Retry'
+                : autoSaveState === 'saving' || autoSaveState === 'pending'
+                  ? 'Auto-saving...'
+                  : autoSaveState === 'saved'
+                    ? 'Auto-saved'
+                    : 'Auto-save On'}
             </button>
           </div>
         )}
@@ -615,6 +724,78 @@ export function FloorMapTab({
               </pattern>
             </defs>
 
+            {/* Full-Length 1m Back Pathway (x ∈ [-1, 0], y ∈ [0, 8]) */}
+            <g pointerEvents="none">
+              <rect
+                x={BACK_PATHWAY_RECT.x}
+                y={BACK_PATHWAY_RECT.y}
+                width={BACK_PATHWAY_RECT.width}
+                height={BACK_PATHWAY_RECT.height}
+                fill="#EFE9DF"
+                stroke="#C9BCA8"
+                strokeWidth="0.045"
+                strokeDasharray="0.16 0.12"
+              />
+              <line
+                x1={BACK_PATHWAY_RECT.x + BACK_PATHWAY_RECT.width / 2}
+                y1={0.25}
+                x2={BACK_PATHWAY_RECT.x + BACK_PATHWAY_RECT.width / 2}
+                y2={BACK_PATHWAY_RECT.height - 0.25}
+                stroke="#C9BCA8"
+                strokeWidth="0.025"
+                strokeDasharray="0.2 0.2"
+              />
+              <text
+                x={-0.5}
+                y={1.9}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill="#6C5D50"
+                fontSize="0.2"
+                fontWeight="700"
+                letterSpacing="0.03"
+                transform="rotate(-90 -0.5 1.9)"
+              >
+                Back Pathway (1m)
+              </text>
+            </g>
+
+            {/* Full-Length 1m Front Pathway (x ∈ [8, 9], y ∈ [0, 8]) */}
+            <g pointerEvents="none">
+              <rect
+                x={FRONT_PATHWAY_RECT.x}
+                y={FRONT_PATHWAY_RECT.y}
+                width={FRONT_PATHWAY_RECT.width}
+                height={FRONT_PATHWAY_RECT.height}
+                fill="#EFE9DF"
+                stroke="#C9BCA8"
+                strokeWidth="0.045"
+                strokeDasharray="0.16 0.12"
+              />
+              <line
+                x1={FRONT_PATHWAY_RECT.x + FRONT_PATHWAY_RECT.width / 2}
+                y1={0.25}
+                x2={FRONT_PATHWAY_RECT.x + FRONT_PATHWAY_RECT.width / 2}
+                y2={FRONT_PATHWAY_RECT.height - 0.25}
+                stroke="#C9BCA8"
+                strokeWidth="0.025"
+                strokeDasharray="0.2 0.2"
+              />
+              <text
+                x={8.5}
+                y={1.9}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill="#6C5D50"
+                fontSize="0.2"
+                fontWeight="700"
+                letterSpacing="0.03"
+                transform="rotate(90 8.5 1.9)"
+              >
+                Front Pathway (1m)
+              </text>
+            </g>
+
             {/* Floor Polygon Interior (8m × 8m) */}
             <path
               d={getPolygonPathD()}
@@ -645,25 +826,23 @@ export function FloorMapTab({
               fillOpacity="0.72"
               pointerEvents="none"
             />
-            {/* Horizontal Indoor / Outdoor Partition Line with Clean Passage Gap */}
+
+            {/* Outdoor Side-Wall Pathway Access Openings (connect Outdoor to 1m Back/Front Pathways) */}
+            <g pointerEvents="none">
+              <line x1={0} y1={0.8} x2={0} y2={2.2} stroke="#EFE9DF" strokeWidth="0.18" />
+              <line x1={0} y1={0.8} x2={0} y2={2.2} stroke="#B5883B" strokeWidth="0.065" strokeDasharray="0.14 0.08" />
+              <line x1={8} y1={0.8} x2={8} y2={2.2} stroke="#EFE9DF" strokeWidth="0.18" />
+              <line x1={8} y1={0.8} x2={8} y2={2.2} stroke="#B5883B" strokeWidth="0.065" strokeDasharray="0.14 0.08" />
+            </g>
+
+            {/* Solid Full-Width Indoor / Outdoor Dividing Wall (NO direct indoor ↔ outdoor passage) */}
             <line
-              x1={0.05}
+              x1={0}
               y1={INDOOR_OUTDOOR_SPLIT_Y}
-              x2={3.35}
+              x2={FLOOR_CORNERS.B.x}
               y2={INDOOR_OUTDOOR_SPLIT_Y}
-              stroke="#B5A693"
-              strokeWidth="0.05"
-              strokeDasharray="0.18 0.14"
-              pointerEvents="none"
-            />
-            <line
-              x1={4.65}
-              y1={INDOOR_OUTDOOR_SPLIT_Y}
-              x2={7.95}
-              y2={INDOOR_OUTDOOR_SPLIT_Y}
-              stroke="#B5A693"
-              strokeWidth="0.05"
-              strokeDasharray="0.18 0.14"
+              stroke="#1C1510"
+              strokeWidth="0.1"
               pointerEvents="none"
             />
 
@@ -1098,7 +1277,7 @@ export function FloorMapTab({
                 </button>
               </div>
               <p className="text-center text-[10px] font-medium leading-relaxed text-[#9A8B7C]">
-                Del remove · Arrows nudge · Ctrl+D duplicate · Ctrl+Z undo · Ctrl+S save
+                Del remove · Arrows nudge · Ctrl+D duplicate · Ctrl+Z undo · Auto-save on
               </p>
             </div>
           )}

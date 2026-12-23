@@ -20,9 +20,12 @@
 
 Real-world meter coordinates in `src/lib/floorGeometry.ts` — **`8m × (3m Outdoor + 5m Indoor)`** (rotated 90° left / CCW):
 - Outer boundary: `A(0, 0)` → `B(8, 0)` → `C(8, 8)` → `D(0, 8)` (`8m × 8m`)
-- Split partition: `y = 3.0m` with open passage (`x = 3.35..4.65m`)
-  - **Outdoor:** `8m × 3m` (`y ∈ [0, 3]`, top)
+- Solid dividing wall: continuous solid wall at `y = 3.0m` (**no direct indoor↔outdoor passage**)
+  - **Outdoor:** `8m × 3m` (`y ∈ [0, 3]`, top) — accessed from the exterior pathways
   - **Indoor:** `8m × 5m` (`y ∈ [3, 8]`, bottom)
+- Exterior Full-Length Pathways (`1m` wide, `y ∈ [0, 8]`):
+  - **Back Pathway (1m):** `x ∈ [-1, 0]` along the left wall connecting Back Door to Outdoor
+  - **Front Pathway (1m):** `x ∈ [8, 9]` along the right wall connecting Main Entrance to Outdoor
 
 Architectural Openings (clean labels, no outer meter clutter):
 - **Back Door:** left Indoor wall `(0, 5.5)`
@@ -62,7 +65,7 @@ Initial Seating: **12 tables** numbered **`1`–`12`**: `8` Indoor (`1`–`8`) +
 
 ### Manager Portal Keyboard Shortcuts (`src/lib/keyboard.ts`)
 - Guarded by `isEditableEventTarget()` so shortcuts never trigger while typing inside `<input>`, `<textarea>`, `<select>`, or `contenteditable` fields.
-- **Floor Map (`FloorMapTab.tsx`):** `Esc` deselects · `Delete`/`Backspace` removes selected unlocked table (Edit mode only; reminds to switch in Live mode) · Arrow keys nudge (`0.25m`, `Shift+Arrow` `0.05m`) · `Ctrl+D` duplicates · `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) undo/redo · `Ctrl+S` saves layout.
+- **Floor Map (`FloorMapTab.tsx`):** Always-on debounced, serialized auto-save (version-guarded with preserved Undo/Redo history & anti-snap-back guards; `Auto-save On` / `Auto-saving...` / `Auto-saved` / `Save failed · Retry` pill) · `Esc` deselects · `Delete`/`Backspace` removes selected unlocked table (Edit mode only; reminds to switch in Live mode) · Arrow keys nudge (`0.25m`, `Shift+Arrow` `0.05m`) · `Ctrl+D` duplicates · `Ctrl+Z` / `Ctrl+Y` (`Ctrl+Shift+Z`) undo/redo · `Ctrl+S` forces immediate save.
 - **Kitchen Orders (`KitchenOrdersTab.tsx`):** Click any active or trashed ticket to select · `Esc` deselects · `Delete`/`Backspace` moves active ticket to Order Trash (or permanently deletes selected trashed ticket) · `Enter` advances selected ticket stage · `R` / `Ctrl+Z` restores selected trashed ticket.
 
 ## 3-Tier Persistence Architecture
