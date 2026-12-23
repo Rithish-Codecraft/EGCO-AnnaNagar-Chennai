@@ -1,0 +1,59 @@
+# PROJECT_NOTES — EGCO Anna Nagar East
+
+## Brand Identity & Palette
+
+- **Shop Name:** `EGCO — Anna Nagar East`
+- **Short Mark:** `EGCO` (SVG cracked-egg + golden yolk/espresso emblem in `public/favicon.svg` & `src/components/BrandMark.tsx`)
+- **Hours:** `07:30 – 23:30` (`Asia/Kolkata`)
+- **Loyalty Program:** `EGCO Club` — unlocks at `₹600+` combined table bill
+- **Typography:** `Fraunces` (editorial serif for display headlines `>=24px`), `Plus Jakarta Sans` (`tabular-nums` for prices, timers, KPIs, UI)
+- **Color Palette (Espresso Roast & Golden Yolk):**
+  - Deepest Dark: `#1C1510`
+  - Primary Brand CTA: `#6B3E26`
+  - Secondary Brand / Active: `#9A5B32`
+  - Soft Brand Accent: `#D49A45`
+  - Light Tint Surface: `#F2DFC4`
+  - Ultra-Light Wash: `#FBF5EC`
+  - Canvas `#FAF7F2` · Porcelain `#FFFFFF` · Hairline `#E7DFD1` · Burnished Brass `#B5883B`
+
+## 2D Custom-Polygon Floorplan Geometry
+
+Real-world meter coordinates in `src/lib/floorGeometry.ts`:
+- `A(0, 0)` → `B(15, 0)` (`15m`)
+- `B(15, 0)` → `C(15, 9.5)` (`9.5m`)
+- `A(0, 0)` → `D(0, 7.5)` (`7.5m`)
+- `D(0, 7.5)` → `C(15, 9.5)` (angled front facade ~`15.13m`, ~`7.59°`)
+
+Openings (clean labels, no outer meter clutter):
+- **Kitchen & Coffee Bar** on wall `A–D` near `A`
+- **Customer Hand Wash** on wall `A–D` near `D`
+- **Main Entrance** centered on angled wall `D–C`
+
+Initial Seating: **14 tables** (`T01`–`T14`), capacities `2, 4, 6, 8`, split between `Sunlit Indoor Cafe` and `Canopy Courtyard`.
+
+## Infrastructure & Database
+
+- **Supabase Project Name:** `egco-anna-nagar-east`
+- **Supabase Project Ref:** `rzyavhodiplyhstofhew`
+- **Supabase Region:** `ap-south-1`
+- **Supabase URL:** `https://rzyavhodiplyhstofhew.supabase.co`
+- **Staff Auth Mode:** `STAFF_AUTH_PAUSED = true` (toggleable in `src/config/shop.ts`; `StaffAuthGate` enforces `manager`/`owner` roles via `staff_profiles` once disabled)
+- **Live Vercel URL:** _(pending initial deploy)_
+
+### Migrations (`supabase/migrations/`)
+1. `001_core_schema.sql` — 9 tables (`restaurant_settings`, `restaurant_tables`, `menu_categories`, `menu_items`, `table_sessions`, `orders`, `order_items`, `loyalty_members`, `staff_profiles`)
+2. `002_rls_policies.sql` — RLS enabled; public read on catalog/operational tables, writes gated via RPCs
+3. `003_order_and_table_rpcs.sql` — `place_table_order`, `customer_get_table_state`, `update_order_status`, `manage_table_session`, `update_menu_item`
+4. `004_floor_and_trash_rpcs.sql` — `save_floor_layout`, `trash_order`, `restore_order`, `permanently_delete_order`, `empty_trashed_orders`, `clear_demo_orders_and_sessions`
+5. `005_seed_egco_catalog.sql` — Settings, 14 tables, 7 categories, 25 authentic EGCO dishes
+6. `006_enable_realtime.sql` — `REPLICA IDENTITY FULL` & `supabase_realtime` publication
+
+## 3-Tier Persistence Architecture
+1. **Tier 1:** Supabase PostgreSQL + Realtime (`postgres_changes`)
+2. **Tier 2:** Vite dev server middleware (`/api/orders`, `/api/sessions`, `/api/layout`, `/api/menu` → `.local-dev-store.json`)
+3. **Tier 3:** Browser `localStorage` + `BroadcastChannel('egco-pos-sync')`
+
+## Free-Tier Keepalive
+- Private Vercel Schedule (`@vercel/schedules`) in `api/db-keepalive.ts`
+- Declared under `schedules.supabase-keepalive` in `vercel.json` (`0 */12 * * *`, `Asia/Kolkata`)
+- Pings `GET /rest/v1/restaurant_settings?select=id&limit=1` so Supabase never auto-pauses.

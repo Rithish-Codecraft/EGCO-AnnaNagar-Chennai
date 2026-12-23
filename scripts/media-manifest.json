@@ -1,0 +1,227 @@
+{
+  "version": 2,
+  "updatedAt": "2026-12-23T06:05:17.168Z",
+  "assets": [
+    {
+      "slug": "hero-banner",
+      "type": "hero",
+      "output": "public/images/hero-banner.jpg",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\hero_banner_1798004199186.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "curry-leaves-benedict",
+      "type": "dish",
+      "output": "public/images/dishes/curry-leaves-benedict.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\curry_leaves_benedict_1798004211139.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "shakshuka-sourdough",
+      "type": "dish",
+      "output": "public/images/dishes/shakshuka-sourdough.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\shakshuka_sourdough_1798004618880.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "turkish-eggs-labneh",
+      "type": "dish",
+      "output": "public/images/dishes/turkish-eggs-labneh.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\turkish_eggs_labneh_1798004638234.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "caramelized-chilli-oil-eggs",
+      "type": "dish",
+      "output": "public/images/dishes/caramelized-chilli-oil-eggs.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\caramelized_chilli_oil_eggs_1798004650273.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "english-breakfast-platter",
+      "type": "dish",
+      "output": "public/images/dishes/english-breakfast-platter.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\english_breakfast_platter_1798004721724.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "egco-sunrise-medley",
+      "type": "dish",
+      "output": "public/images/dishes/egco-sunrise-medley.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\egco_sunrise_medley_1798004733510.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "spanish-potato-omelette",
+      "type": "dish",
+      "output": "public/images/dishes/spanish-potato-omelette.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\spanish_potato_omelette_1798004746901.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "mushroom-cream-scramble",
+      "type": "dish",
+      "output": "public/images/dishes/mushroom-cream-scramble.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\mushroom_cream_scramble_1798004760845.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "harissa-paneer-toast",
+      "type": "dish",
+      "output": "public/images/dishes/harissa-paneer-toast.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\harissa_paneer_toast_1798004777154.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "burrata-pesto-toast",
+      "type": "dish",
+      "output": "public/images/dishes/burrata-pesto-toast.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\burrata_pesto_toast_1798004832068.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "pesto-chicken-sandwich",
+      "type": "dish",
+      "output": "public/images/dishes/pesto-chicken-sandwich.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\pesto_chicken_sandwich_1798004841833.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "cajun-chicken-sandwich",
+      "type": "dish",
+      "output": "public/images/dishes/cajun-chicken-sandwich.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\cajun_chicken_sandwich_1798004855177.jpg",
+      "source": "studio-generated"
+    },
+    {
+      "slug": "classic-blt-sourdough",
+      "type": "dish",
+      "output": "public/images/dishes/classic-blt-sourdough.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\classic-blt-sourdough.jpg",
+      "source": "openverse-cc",
+      "sourceUrl": "https://live.staticflickr.com/7015/6656291321_efa4816d43_b.jpg"
+    },
+    {
+      "slug": "carbonara-ramen",
+      "type": "dish",
+      "output": "public/images/dishes/carbonara-ramen.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\carbonara-ramen.jpg",
+      "source": "openverse-cc",
+      "sourceUrl": "https://live.staticflickr.com/5176/5498035746_139b852f57_b.jpg"
+    },
+    {
+      "slug": "aglio-olio-spaghetti",
+      "type": "dish",
+      "output": "public/images/dishes/aglio-olio-spaghetti.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\aglio-olio-spaghetti.jpg",
+      "source": "openverse-cc",
+      "sourceUrl": "https://live.staticflickr.com/5540/11422999135_fcd32615a8_b.jpg"
+    },
+    {
+      "slug": "creamy-alfredo-penne",
+      "type": "dish",
+      "output": "public/images/dishes/creamy-alfredo-penne.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\creamy-alfredo-penne.jpg",
+      "source": "openverse-cc",
+      "sourceUrl": "https://live.staticflickr.com/2611/3956526293_8e050275b5_b.jpg"
+    },
+    {
+      "slug": "basil-pesto-pasta",
+      "type": "dish",
+      "output": "public/images/dishes/basil-pesto-pasta.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\basil-pesto-pasta.jpg",
+      "source": "openverse-cc",
+      "sourceUrl": "https://live.staticflickr.com/4110/5040615560_6bc6deff46_b.jpg"
+    },
+    {
+      "slug": "caramelized-butter-french-toast",
+      "type": "dish",
+      "output": "public/images/dishes/caramelized-butter-french-toast.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\caramelized-butter-french-toast.jpg",
+      "source": "openverse-cc",
+      "sourceUrl": "https://live.staticflickr.com/3180/2569577535_f8e366d971_b.jpg"
+    },
+    {
+      "slug": "nutella-chocochip-waffle",
+      "type": "dish",
+      "output": "public/images/dishes/nutella-chocochip-waffle.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\nutella-chocochip-waffle.jpg",
+      "source": "openverse-cc",
+      "sourceUrl": "https://live.staticflickr.com/3128/2469812461_da592c7801_b.jpg"
+    },
+    {
+      "slug": "mixed-berry-smoothie-bowl",
+      "type": "dish",
+      "output": "public/images/dishes/mixed-berry-smoothie-bowl.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\mixed-berry-smoothie-bowl.jpg",
+      "source": "wikimedia-commons",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ad/A%C3%A7a%C3%AD.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "slug": "biscoff-choco-bombon",
+      "type": "dish",
+      "output": "public/images/dishes/biscoff-choco-bombon.webp",
+      "status": "done",
+      "rawPath": "C:\\Users\\RITHISH\\.gemini\\antigravity\\brain\\cdb53835-324b-406d-8986-2b13b412fe31\\scratch\\egco-build\\raw-images\\biscoff-choco-bombon.jpg",
+      "source": "wikimedia-commons",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/4/41/Coffee_with_milk_%28563800%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "slug": "artisan-cappuccino",
+      "type": "dish",
+      "output": "public/images/dishes/artisan-cappuccino.webp",
+      "status": "done",
+      "rawPath": null,
+      "source": "pexels-editorial",
+      "sourceUrl": "https://www.pexels.com/photo/6747870/"
+    },
+    {
+      "slug": "salted-caramel-latte",
+      "type": "dish",
+      "output": "public/images/dishes/salted-caramel-latte.webp",
+      "status": "done",
+      "rawPath": null,
+      "source": "pexels-editorial",
+      "sourceUrl": "https://www.pexels.com/photo/5567613/"
+    },
+    {
+      "slug": "canned-salted-caramel-cold-coffee",
+      "type": "dish",
+      "output": "public/images/dishes/canned-salted-caramel-cold-coffee.webp",
+      "status": "done",
+      "rawPath": null,
+      "source": "wikimedia-commons",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Affogato_al_Caffe.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "slug": "strawberry-matcha-latte",
+      "type": "dish",
+      "output": "public/images/dishes/strawberry-matcha-latte.webp",
+      "status": "done",
+      "rawPath": null,
+      "source": "wikimedia-commons",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Matcha_Scoop.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+@import "tailwindcss";
+
+@theme {
+  /* EGCO 6-Shade Espresso Roast & Golden Yolk Palette */
+  --color-brand-deep: #1C1510;
+  --color-brand-primary: #6B3E26;
+  --color-brand-secondary: #9A5B32;
+  --color-brand-accent: #D49A45;
+  --color-brand-tint: #F2DFC4;
+  --color-brand-wash: #FBF5EC;
+
+  /* Luxury Hospitality Neutral Surfaces */
+  --color-canvas: #FAF7F2;
+  --color-porcelain: #FFFFFF;
+  --color-hairline: #E7DFD1;
+  --color-brass: #B5883B;
+  --color-ink: #1C1510;
+  --color-ink-muted: #6C5D50;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    background-color: #FAF7F2;
+    color: #1C1510;
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+  font-optical-sizing: auto;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Porcelain surface cards with warm hairline & diffused elevation */
+.surface-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E7DFD1;
+  box-shadow:
+    0 1px 2px rgba(28, 21, 16, 0.04),
+    0 8px 24px -12px rgba(28, 21, 16, 0.08);
+}
+
+.surface-card-interactive {
+  background-color: #FFFFFF;
+  border: 1px solid #E7DFD1;
+  box-shadow:
+    0 1px 2px rgba(28, 21, 16, 0.04),
+    0 8px 24px -12px rgba(28, 21, 16, 0.08);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.surface-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: #D49A45;
+  box-shadow:
+    0 4px 12px rgba(28, 21, 16, 0.06),
+    0 16px 32px -14px rgba(107, 62, 38, 0.16);
+}
+
+/* Textured deepest espresso brand surface for headers, sidebars, footer */
+.brand-luxury-surface {
+  background-color: #1C1510;
+  background-image:
+    radial-gradient(ellipse 85% 60% at 15% 0%, rgba(154, 91, 50, 0.22), transparent 65%),
+    radial-gradient(ellipse 65% 55% at 90% 100%, rgba(212, 154, 69, 0.12), transparent 60%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.014) 0px,
+      rgba(255, 255, 255, 0.014) 1px,
+      transparent 1px,
+      transparent 10px
+    );
+}
+
+/* Subtle custom scrollbars */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Dedicated A6 Card Print Stylesheet for Table QR Cards */
+@page {
+  size: 105mm 148mm;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    width: 105mm !important;
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-sheet {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .qr-print-card {
+    width: 105mm !important;
+    height: 148mm !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .qr-print-card:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
