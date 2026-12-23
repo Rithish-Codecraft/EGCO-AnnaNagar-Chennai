@@ -56,8 +56,8 @@ export function isShopOpenNow(): boolean {
 
 export function getActiveMealWindow(): 'breakfast' | 'lunch_dinner' {
   const { totalMinutes } = getShopNow();
-  // Breakfast 07:30 - 11:30
-  if (totalMinutes < parseTimeToMinutes('11:30')) return 'breakfast';
+  // Breakfast at Egco: BEFORE 12 PM (07:30 - 12:00); Mains: AFTER 12 PM (12:00 - 23:30)
+  if (totalMinutes < parseTimeToMinutes('12:00')) return 'breakfast';
   return 'lunch_dinner';
 }
 
@@ -67,8 +67,8 @@ export function isItemAvailableInCurrentWindow(timeWindow: TimeWindow): boolean 
 }
 
 export function formatTimeWindowLabel(tw: TimeWindow): string {
-  if (tw === 'breakfast') return 'Breakfast · 7:30–11:30';
-  if (tw === 'lunch_dinner') return 'Lunch & Dinner · 11:30+';
+  if (tw === 'breakfast') return 'Before 12 PM';
+  if (tw === 'lunch_dinner') return 'After 12 PM';
   return 'All Day';
 }
 

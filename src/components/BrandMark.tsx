@@ -4,6 +4,32 @@ interface BrandMarkProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+function EggMascotGlyph() {
+  return (
+    <svg viewBox="0 0 64 64" fill="none" className="h-[88%] w-[88%]">
+      <path
+        d="M32 9C22.5 9 15.5 21 15.5 31.5C15.5 40.8 22.8 48 32 48C41.2 48 48.5 40.8 48.5 31.5C48.5 21 41.5 9 32 9Z"
+        fill="#FAF7F2"
+      />
+      {/* Signature EGCO Round Dark Glasses */}
+      <circle cx="25" cy="21" r="5" fill="#1C1510" />
+      <circle cx="39" cy="21" r="5" fill="#1C1510" />
+      <circle cx="25" cy="21" r="2.3" fill="#FAF7F2" />
+      <circle cx="39" cy="21" r="2.3" fill="#FAF7F2" />
+      <path d="M29.8 20.6H34.2" stroke="#1C1510" strokeWidth="2.4" strokeLinecap="round" />
+      <path
+        d="M17.2 19.6L20.3 20.6M43.7 20.6L46.8 19.6"
+        stroke="#1C1510"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      {/* Golden Yolk */}
+      <circle cx="32" cy="35.5" r="6.8" fill="#D49A45" />
+      <circle cx="29.8" cy="33.2" r="1.5" fill="#F2DFC4" fillOpacity="0.85" />
+    </svg>
+  );
+}
+
 export function BrandMark({
   variant = 'light',
   showWordmark = true,
@@ -17,26 +43,18 @@ export function BrandMark({
       <div className="flex h-full w-full items-center justify-center rounded-xl bg-[#1C1510] p-1 shadow-md ring-2 ring-white">
         <svg viewBox="0 0 64 64" fill="none" className="h-full w-full">
           <path
-            d="M32 7C22.2 7 15 19.5 15 30.2C15 40.3 22.6 47.5 32 47.5C41.4 47.5 49 40.3 49 30.2C49 19.5 41.8 7 32 7Z"
+            d="M32 6C22.2 6 15.5 17.5 15.5 27.5C15.5 36.8 22.8 44 32 44C41.2 44 48.5 36.8 48.5 27.5C48.5 17.5 41.8 6 32 6Z"
             fill="#FAF7F2"
           />
-          <path
-            d="M16.5 27L23.5 30.5L29 25.5L35 31L41.5 26L47.5 29"
-            stroke="#1C1510"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="32" cy="36.5" r="6.5" fill="#D49A45" />
-          <path
-            d="M29 33C31.2 35.1 32.8 37.9 35 40"
-            stroke="#6B3E26"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          />
+          <circle cx="25" cy="18" r="4.8" fill="#1C1510" />
+          <circle cx="39" cy="18" r="4.8" fill="#1C1510" />
+          <circle cx="25" cy="18" r="2.1" fill="#FAF7F2" />
+          <circle cx="39" cy="18" r="2.1" fill="#FAF7F2" />
+          <path d="M29.6 17.8H34.4" stroke="#1C1510" strokeWidth="2.3" strokeLinecap="round" />
+          <circle cx="32" cy="32.2" r="6.5" fill="#D49A45" />
           <text
             x="32"
-            y="59.5"
+            y="58.8"
             textAnchor="middle"
             fill="#F2DFC4"
             fontFamily="Plus Jakarta Sans, system-ui, sans-serif"
@@ -60,26 +78,7 @@ export function BrandMark({
             : 'bg-[#1C1510] ring-1 ring-[#B5883B]/40'
         }`}
       >
-        <svg viewBox="0 0 64 64" fill="none" className="h-[88%] w-[88%]">
-          <path
-            d="M32 10C22.8 10 16 21.8 16 32C16 41.5 23.2 48.5 32 48.5C40.8 48.5 48 41.5 48 32C48 21.8 41.2 10 32 10Z"
-            fill="#FAF7F2"
-          />
-          <path
-            d="M17.5 29L24 32.2L29.5 27.5L35 32.5L41 28L46.5 30.8"
-            stroke="#1C1510"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="32" cy="37.8" r="6" fill="#D49A45" />
-          <path
-            d="M29.2 34.4C31.2 36.2 32.8 39 34.8 41"
-            stroke="#6B3E26"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </svg>
+        <EggMascotGlyph />
       </div>
       {showWordmark && (
         <div className="flex flex-col leading-none">

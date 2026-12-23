@@ -1,0 +1,8 @@
+menu
+scripts
+supabase
+node_modules
+.local-dev-store.json
+.env
+.env.local
+.git

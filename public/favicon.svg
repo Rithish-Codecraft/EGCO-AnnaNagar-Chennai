@@ -2,12 +2,17 @@
   <rect width="64" height="64" rx="16" fill="#1C1510"/>
   <rect x="3" y="3" width="58" height="58" rx="13" stroke="#B5883B" stroke-opacity="0.45" stroke-width="1.5"/>
   <!-- Minimalist Egg Silhouette -->
-  <path d="M32 11C23.5 11 17 22.2 17 31.5C17 40.1 23.7 46.5 32 46.5C40.3 46.5 47 40.1 47 31.5C47 22.2 40.5 11 32 11Z" fill="#FAF7F2"/>
-  <!-- Subtle Crack Zigzag -->
-  <path d="M18.2 28.5L24.5 31.5L29.5 27L34.5 32L40.5 27.5L45.8 30.2" stroke="#1C1510" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Golden Yolk / Espresso Bean Emblem -->
-  <circle cx="32" cy="36.5" r="5.6" fill="#D49A45"/>
-  <path d="M29.4 33.4C31.2 35.1 32.8 37.9 34.6 39.6" stroke="#6B3E26" stroke-width="1.35" stroke-linecap="round"/>
+  <path d="M32 9.5C23 9.5 16.5 21 16.5 31C16.5 39.8 23.4 46.5 32 46.5C40.6 46.5 47.5 39.8 47.5 31C47.5 21 41 9.5 32 9.5Z" fill="#FAF7F2"/>
+  <!-- Signature EGCO Round Dark Glasses -->
+  <circle cx="25.5" cy="21" r="4.6" fill="#1C1510"/>
+  <circle cx="38.5" cy="21" r="4.6" fill="#1C1510"/>
+  <circle cx="25.5" cy="21" r="2.2" fill="#FAF7F2"/>
+  <circle cx="38.5" cy="21" r="2.2" fill="#FAF7F2"/>
+  <path d="M30 20.5H34" stroke="#1C1510" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M18.2 19.6L21 20.4M43 20.4L45.8 19.6" stroke="#1C1510" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Golden Yolk Emblem -->
+  <circle cx="32" cy="34.5" r="6.2" fill="#D49A45"/>
+  <circle cx="30" cy="32.4" r="1.4" fill="#F2DFC4" fill-opacity="0.8"/>
   <!-- Bold EGCO Wordmark -->
-  <text x="32" y="57.2" text-anchor="middle" fill="#F2DFC4" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="9.5" font-weight="800" letter-spacing="2.2">EGCO</text>
+  <text x="32" y="57.4" text-anchor="middle" fill="#F2DFC4" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="9.5" font-weight="800" letter-spacing="2.2">EGCO</text>
 </svg>

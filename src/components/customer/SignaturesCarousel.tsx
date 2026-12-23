@@ -60,7 +60,11 @@ export function SignaturesCarousel({ items, onViewDish, onQuickAdd }: Signatures
                 {!available && (
                   <div className="absolute inset-0 flex items-center justify-center bg-[#1C1510]/60 backdrop-blur-[2px]">
                     <span className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#1C1510]">
-                      {!item.in_stock ? 'Out of Stock' : 'Breakfast Only'}
+                      {!item.in_stock
+                        ? 'Out of Stock'
+                        : item.time_window === 'breakfast'
+                          ? 'Before 12 PM'
+                          : 'After 12 PM'}
                     </span>
                   </div>
                 )}

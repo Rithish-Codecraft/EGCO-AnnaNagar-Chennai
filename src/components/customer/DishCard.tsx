@@ -43,7 +43,12 @@ export function DishCard({ item, cartQty, onView, onAdd, onDecrement }: DishCard
           )}
           {item.time_window === 'breakfast' && (
             <span className="rounded-full bg-[#D49A45]/95 px-2 py-0.5 text-[10px] font-bold text-[#1C1510]">
-              Breakfast
+              Before 12 PM
+            </span>
+          )}
+          {item.time_window === 'lunch_dinner' && (
+            <span className="rounded-full bg-[#6B3E26]/90 px-2 py-0.5 text-[10px] font-bold text-[#F2DFC4]">
+              After 12 PM
             </span>
           )}
         </div>
@@ -54,8 +59,8 @@ export function DishCard({ item, cartQty, onView, onAdd, onDecrement }: DishCard
               {!item.in_stock
                 ? 'Out of Stock'
                 : item.time_window === 'breakfast'
-                  ? 'Served 7:30–11:30'
-                  : 'Served 11:30+'}
+                  ? 'Before 12 PM'
+                  : 'After 12 PM'}
             </span>
           </div>
         )}
