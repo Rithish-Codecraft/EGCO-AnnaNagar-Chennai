@@ -18,21 +18,21 @@
 
 ## 2D Custom Floorplan Geometry
 
-Real-world meter coordinates in `src/lib/floorGeometry.ts` — **`8m × (5m Indoor + 3m Outdoor)`**:
+Real-world meter coordinates in `src/lib/floorGeometry.ts` — **`8m × (3m Outdoor + 5m Indoor)`** (rotated 90° left / CCW):
 - Outer boundary: `A(0, 0)` → `B(8, 0)` → `C(8, 8)` → `D(0, 8)` (`8m × 8m`)
-- Split partition: `x = 5.0m` with open passage (`y = 3.35..4.65m`)
-  - **Indoor:** `5m × 8m` (`x ∈ [0, 5]`)
-  - **Outdoor:** `3m × 8m` (`x ∈ [5, 8]`)
+- Split partition: `y = 3.0m` with open passage (`x = 3.35..4.65m`)
+  - **Outdoor:** `8m × 3m` (`y ∈ [0, 3]`, top)
+  - **Indoor:** `8m × 5m` (`y ∈ [3, 8]`, bottom)
 
 Architectural Openings (clean labels, no outer meter clutter):
-- **Back Door:** centered on the Indoor top edge `(2.5, 0)`
-- **Main Entrance:** centered on the Indoor bottom edge `(2.5, 8)`
-- **Kitchen Entrance:** centered on the left Indoor wall `(0, 4.0)` opposite the Outdoor section
+- **Back Door:** left Indoor wall `(0, 5.5)`
+- **Main Entrance:** right Indoor wall `(8, 5.5)`
+- **Kitchen Entrance:** bottom Indoor wall `(4.0, 8)`
 
 Fixtures:
-- **Rectangular Counter:** `1.75m × 3.15m` (`x ∈ [0, 1.75]`, `y ∈ [4.85, 8]`) filling the corner between Kitchen Entrance and Main Entrance (enforced with AABB collision push-out in `clampTableInsideFloor()`).
+- **Rectangular Counter:** `3.15m × 1.75m` (`x ∈ [4.85, 8]`, `y ∈ [6.25, 8]`) filling the bottom-right corner between Kitchen Entrance and Main Entrance (enforced with AABB collision push-out in `clampTableInsideFloor()`).
 
-Initial Seating: **12 tables** (`T01`–`T12`): `8` Indoor + `4` Outdoor, capacities `2, 4, 6`.
+Initial Seating: **12 tables** numbered **`1`–`12`**: `8` Indoor (`1`–`8`) + `4` Outdoor (`9`–`12`), capacities `2, 4, 6`. All 4-person tables are **square (`0.90m × 0.90m`)**. Edit Layout mode includes 1-click **`Rotate 90° Left`** and **`Renumber 1–N`** controls.
 
 ## Infrastructure & Database
 
@@ -53,6 +53,12 @@ Initial Seating: **12 tables** (`T01`–`T12`): `8` Indoor + `4` Outdoor, capaci
 5. `005_seed_egco_catalog.sql` — Initial settings, 14 tables & seed structure
 6. `006_enable_realtime.sql` — `REPLICA IDENTITY FULL` & `supabase_realtime` publication
 7. `007_exact_printed_menu.sql` — Replaces menu catalog completely with the exact **13 categories / 111 items** from `menu/`
+8. `008_update_floorplan_8x8.sql` — Initial `8m × 8m` floorplan layout
+9. `009_rotate_floor_90_left_and_1_to_n.sql` — Rotates floorplan 90° left (CCW), makes all 4-person tables square (`0.90m × 0.90m`), and renumbers tables `1`–`12`
+
+### Opening Hours Enforcement (Google Maps Verified)
+- `restaurant_settings` defines `open_time: "07:30"`, `close_time: "23:30"`, `timezone: "Asia/Kolkata"` (`7:30 AM – 11:30 PM IST`).
+- `fetchShopSettings()` syncs live open/close hours into `CustomerPortal`, enforcing browse-only closed state across `HeroBanner`, `DishCard`, `SignaturesCarousel`, `DishDetailModal`, and `CartDrawer` via `isShopOpenNow()` and `isItemAvailableInCurrentWindow()`.
 
 ## 3-Tier Persistence Architecture
 1. **Tier 1:** Supabase PostgreSQL + Realtime (`postgres_changes`)

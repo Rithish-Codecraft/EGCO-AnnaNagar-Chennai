@@ -27,17 +27,18 @@ export interface ArchitecturalOpening {
 }
 
 /**
- * EGCO — Anna Nagar East real-world floorplan: 8m × (5m Indoor + 3m Outdoor)
+ * EGCO — Anna Nagar East real-world floorplan (rotated 90° left): 8m × (3m Outdoor + 5m Indoor)
  *
- *   A(0,0) ── [Back Door @ 2.5,0] ── (5,0) ── Outdoor (3m) ── B(8,0)
- *     |                                :                        |
- *   [Kitchen                           :  (passage)             |
- *    Entrance     5m × 8m INDOOR       :          3m × 8m       |
- *    @ 0,4.0]                          :          OUTDOOR       |
- *     |  ┌────┐                        :                        |
- *     |  │Cntr│                        :                        |
- *     |  │1.75│                        :                        |
- *   D(0,8) ── [Main Entrance @ 2.5,8]─ (5,8) ──────────────── C(8,8)
+ *   A(0,0) ──────────────────── Outdoor (8m × 3m) ──────────────────── B(8,0)
+ *     |                                                                  |
+ *     | ························· (passage) ···························· |  y = 3.0m
+ *     |                                                                  |
+ *   [Back Door                   8m × 5m INDOOR                    [Main Entrance
+ *    @ 0,5.5]                                                       @ 8,5.5]
+ *     |                                          ┌──────────────┐        |
+ *     |                                          │   Counter    │        |
+ *     |                                          │ 3.15 × 1.75m │        |
+ *   D(0,8) ──────────────── [Kitchen Entrance @ 4,8] ──────────────── C(8,8)
  */
 export const FLOOR_CORNERS = {
   A: { x: 0, y: 0 },
@@ -61,26 +62,27 @@ export const FLOOR_BOUNDS = {
   padding: 0.9,
 } as const;
 
-export const INDOOR_COURTYARD_SPLIT_X = 5.0;
+/** Horizontal split: y < 3.0 is Outdoor (top 8m × 3m), y >= 3.0 is Indoor (bottom 8m × 5m). */
+export const INDOOR_OUTDOOR_SPLIT_Y = 3.0;
 
 /**
- * Rectangular counter (1.75m × 3.15m) between Kitchen Entrance (0, 4.0) and Main Entrance (2.5, 8.0)
+ * Rectangular counter (3.15m × 1.75m) in bottom-right corner between Kitchen Entrance (4, 8) and Main Entrance (8, 5.5)
  */
 export const COUNTER_RECT = {
-  x: 0,
-  y: 4.85,
-  width: 1.75,
-  height: 3.15,
+  x: 4.85,
+  y: 6.25,
+  width: 3.15,
+  height: 1.75,
 } as const;
 
 export const COUNTER_POLYGON: Point2D[] = [
-  { x: 0, y: 4.85 },
-  { x: 1.75, y: 4.85 },
-  { x: 1.75, y: 8 },
-  { x: 0, y: 8 },
+  { x: 4.85, y: 6.25 },
+  { x: 8, y: 6.25 },
+  { x: 8, y: 8 },
+  { x: 4.85, y: 8 },
 ];
 
-export const COUNTER_LABEL_POS: Point2D = { x: 0.875, y: 6.425 };
+export const COUNTER_LABEL_POS: Point2D = { x: 6.425, y: 7.125 };
 
 export const WALL_SEGMENTS: WallSegment[] = [
   makeWall('A-B', FLOOR_CORNERS.A, FLOOR_CORNERS.B),
@@ -110,25 +112,25 @@ function makeWall(id: WallSegment['id'], start: Point2D, end: Point2D): WallSegm
 export const ARCHITECTURAL_OPENINGS: ArchitecturalOpening[] = [
   {
     id: 'back-door',
-    wallId: 'A-B',
+    wallId: 'A-D',
     label: 'Back Door',
     shortLabel: 'Back Door',
-    t: 2.5 / 8,
+    t: 5.5 / 8,
     width: 1.2,
     kind: 'back_door',
   },
   {
     id: 'front-entrance',
-    wallId: 'D-C',
+    wallId: 'B-C',
     label: 'Main Entrance',
     shortLabel: 'Main Entrance',
-    t: 2.5 / 8,
+    t: 5.5 / 8,
     width: 1.4,
     kind: 'entrance',
   },
   {
     id: 'kitchen-entrance',
-    wallId: 'A-D',
+    wallId: 'D-C',
     label: 'Kitchen Entrance',
     shortLabel: 'Kitchen Entrance',
     t: 0.5,
@@ -179,7 +181,7 @@ export function getTableEffectiveRadius(table: Pick<FloorTable, 'width' | 'depth
 
 /**
  * Clamps a table center point safely inside the 8m × 8m shop rectangle
- * and pushes it outside the rectangular counter zone (1.75m × 3.15m) if it overlaps.
+ * and pushes it outside the bottom-right rectangular counter zone (3.15m × 1.75m) if it overlaps.
  */
 export function clampTableInsideFloor(
   table: Pick<FloorTable, 'x' | 'y' | 'width' | 'depth' | 'rotation' | 'shape'>
@@ -188,15 +190,15 @@ export function clampTableInsideFloor(
   let x = Math.max(FLOOR_CORNERS.A.x + pad, Math.min(FLOOR_CORNERS.B.x - pad, table.x));
   let y = Math.max(FLOOR_CORNERS.A.y + pad, Math.min(FLOOR_CORNERS.D.y - pad, table.y));
 
-  // Keep tables outside the rectangular counter [0, 1.75] × [4.85, 8]
+  // Keep tables outside the bottom-right rectangular counter [4.85, 8] × [6.25, 8]
   const clearance = pad + 0.1;
-  const maxCounterX = COUNTER_RECT.x + COUNTER_RECT.width + clearance;
+  const minCounterX = COUNTER_RECT.x - clearance;
   const minCounterY = COUNTER_RECT.y - clearance;
-  if (x < maxCounterX && y > minCounterY) {
-    const pushRight = maxCounterX - x;
+  if (x > minCounterX && y > minCounterY) {
+    const pushLeft = x - minCounterX;
     const pushUp = y - minCounterY;
-    if (pushRight <= pushUp) {
-      x = Math.min(FLOOR_CORNERS.B.x - pad, maxCounterX);
+    if (pushLeft <= pushUp) {
+      x = Math.max(FLOOR_CORNERS.A.x + pad, minCounterX);
     } else {
       y = Math.max(FLOOR_CORNERS.A.y + pad, minCounterY);
     }
@@ -254,7 +256,7 @@ export function alignTableToWall(table: FloorTable, wallId?: WallSegment['id'], 
     y: clamped.y,
     rotation: wall.angleDeg,
     aligned_wall: wall.id,
-    zone: clamped.x >= INDOOR_COURTYARD_SPLIT_X ? 'courtyard' : 'indoor',
+    zone: clamped.y < INDOOR_OUTDOOR_SPLIT_Y ? 'courtyard' : 'indoor',
   };
 }
 
@@ -291,7 +293,7 @@ export function snapTablePosition(
     y: clamped.y,
     rotation,
     aligned_wall,
-    zone: clamped.x >= INDOOR_COURTYARD_SPLIT_X ? 'courtyard' : 'indoor',
+    zone: clamped.y < INDOOR_OUTDOOR_SPLIT_Y ? 'courtyard' : 'indoor',
   };
 }
 
@@ -326,21 +328,71 @@ export function getNextTableCode(existing: FloorTable[]): string {
     .map((t) => parseInt(t.code.replace(/[^0-9]/g, ''), 10))
     .filter((n) => !Number.isNaN(n));
   const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
-  return `T${String(next).padStart(2, '0')}`;
+  return String(next);
+}
+
+const ROTATED_WALL_MAP: Record<string, WallSegment['id']> = {
+  'A-B': 'A-D',
+  'A-D': 'D-C',
+  'D-C': 'B-C',
+  'B-C': 'A-B',
+};
+
+/**
+ * Rotates a single table 90° counter-clockwise (left) around the 8m × 8m floor center:
+ * (x', y') = (y, 8 - x).
+ */
+export function rotateTable90Left(t: FloorTable): FloorTable {
+  const nx = t.y;
+  const ny = FLOOR_BOUNDS.maxX - t.x;
+  const rotation = Number((((t.rotation - 90) % 180) + 180) % 180);
+  const clamped = clampTableInsideFloor({ ...t, x: nx, y: ny, rotation });
+  return {
+    ...t,
+    x: clamped.x,
+    y: clamped.y,
+    rotation,
+    aligned_wall: t.aligned_wall ? ROTATED_WALL_MAP[t.aligned_wall] || null : null,
+    zone: clamped.y < INDOOR_OUTDOOR_SPLIT_Y ? 'courtyard' : 'indoor',
+  };
+}
+
+/**
+ * Renumbers tables sequentially from 1 to N (indoor first, then outdoor; top-to-bottom, left-to-right).
+ */
+export function renumberTablesSequential(tables: FloorTable[]): FloorTable[] {
+  const sorted = [...tables].sort((a, b) => {
+    const zoneRank = (z: FloorTable['zone']) => (z === 'indoor' ? 0 : 1);
+    const zd = zoneRank(a.zone) - zoneRank(b.zone);
+    if (zd !== 0) return zd;
+    const rowA = Math.round(a.y * 2);
+    const rowB = Math.round(b.y * 2);
+    if (rowA !== rowB) return rowA - rowB;
+    return a.x - b.x;
+  });
+  return sorted.map((t, idx) => {
+    const num = String(idx + 1);
+    return {
+      ...t,
+      code: num,
+      label: num,
+      sort_order: idx + 1,
+    };
+  });
 }
 
 export function createTablePreset(capacity: 2 | 4 | 6 | 8, shape: 'rect' | 'round', existing: FloorTable[]): FloorTable {
   const code = getNextTableCode(existing);
   const sizeByCap: Record<number, { width: number; depth: number }> = {
     2: shape === 'round' ? { width: 0.75, depth: 0.75 } : { width: 0.8, depth: 0.7 },
-    4: shape === 'round' ? { width: 0.95, depth: 0.95 } : { width: 1.15, depth: 0.75 },
+    4: shape === 'round' ? { width: 0.95, depth: 0.95 } : { width: 0.9, depth: 0.9 },
     6: shape === 'round' ? { width: 1.2, depth: 1.2 } : { width: 1.55, depth: 0.8 },
     8: shape === 'round' ? { width: 1.4, depth: 1.4 } : { width: 1.9, depth: 0.85 },
   };
-  const size = sizeByCap[capacity] || { width: 1.1, depth: 0.75 };
+  const size = sizeByCap[capacity] || { width: 0.9, depth: 0.9 };
   const idx = existing.length;
-  const rawX = snapToGrid(2.2 + ((idx * 1.15) % 4.3), 0.25);
-  const rawY = snapToGrid(1.5 + ((Math.floor(idx / 4) * 1.2) % 4.5), 0.25);
+  const rawX = snapToGrid(1.2 + ((idx * 1.15) % 5.5), 0.25);
+  const rawY = snapToGrid(1.5 + ((Math.floor(idx / 5) * 1.35) % 4.5), 0.25);
   const clamped = clampTableInsideFloor({
     x: rawX,
     y: rawY,
@@ -354,7 +406,7 @@ export function createTablePreset(capacity: 2 | 4 | 6 | 8, shape: 'rect' | 'roun
     code,
     label: code,
     capacity,
-    zone: clamped.x >= INDOOR_COURTYARD_SPLIT_X ? 'courtyard' : 'indoor',
+    zone: clamped.y < INDOOR_OUTDOOR_SPLIT_Y ? 'courtyard' : 'indoor',
     x: clamped.x,
     y: clamped.y,
     width: size.width,

@@ -1,19 +1,31 @@
 import { ArrowRight, Minus, Plus } from 'lucide-react';
+import { SHOP_CONFIG } from '../../config/shop';
 import { withDishImageVersion } from '../../lib/media';
-import { formatINR, isItemAvailableInCurrentWindow } from '../../lib/time';
+import { formatINR, formatTime12h, isItemAvailableInCurrentWindow, isShopOpenNow } from '../../lib/time';
 import type { MenuItem } from '../../types';
 import { DietaryBadge } from '../DietaryBadge';
 
 interface DishCardProps {
   item: MenuItem;
   cartQty: number;
+  openTime?: string;
+  closeTime?: string;
   onView: (item: MenuItem) => void;
   onAdd: (item: MenuItem) => void;
   onDecrement: (item: MenuItem) => void;
 }
 
-export function DishCard({ item, cartQty, onView, onAdd, onDecrement }: DishCardProps) {
-  const inWindow = isItemAvailableInCurrentWindow(item.time_window);
+export function DishCard({
+  item,
+  cartQty,
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime,
+  onView,
+  onAdd,
+  onDecrement,
+}: DishCardProps) {
+  const shopOpen = isShopOpenNow(openTime, closeTime);
+  const inWindow = isItemAvailableInCurrentWindow(item.time_window, openTime, closeTime);
   const available = item.in_stock && inWindow;
 
   return (
@@ -58,9 +70,11 @@ export function DishCard({ item, cartQty, onView, onAdd, onDecrement }: DishCard
             <span className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#1C1510]">
               {!item.in_stock
                 ? 'Out of Stock'
-                : item.time_window === 'breakfast'
-                  ? 'Before 12 PM'
-                  : 'After 12 PM'}
+                : !shopOpen
+                  ? `Opens ${formatTime12h(openTime)}`
+                  : item.time_window === 'breakfast'
+                    ? 'Before 12 PM'
+                    : 'After 12 PM'}
             </span>
           </div>
         )}

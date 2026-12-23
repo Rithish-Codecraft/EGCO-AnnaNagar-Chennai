@@ -4,10 +4,11 @@ import { SHOP_CONFIG } from '../../config/shop';
 import {
   fetchCustomerTableState,
   fetchMenu,
+  fetchShopSettings,
   placeTableOrder,
   subscribeRealtime,
 } from '../../lib/dataStore';
-import { getActiveMealWindow, getShopNow, isShopOpenNow } from '../../lib/time';
+import { formatShopHours12h, formatTime12h, getActiveMealWindow, getShopNow, isShopOpenNow } from '../../lib/time';
 import type { CartItem, MenuAddon, MenuCategory, MenuItem, Order, SourceBrand } from '../../types';
 import { CartDrawer } from './CartDrawer';
 import { CategoryFooterBar } from './CategoryFooterBar';
@@ -32,10 +33,10 @@ function getInitialTableCode(): string {
   const params = new URLSearchParams(window.location.search);
   const raw = params.get('table')?.trim().toUpperCase();
   if (raw) {
-    if (/^\d+$/.test(raw)) return `T${raw.padStart(2, '0')}`;
+    if (/^\d+$/.test(raw)) return String(parseInt(raw, 10));
     return raw;
   }
-  return localStorage.getItem('egco_last_table') || 'T01';
+  return localStorage.getItem('egco_last_table') || '1';
 }
 
 export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
@@ -58,6 +59,10 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
   const [trackerOpen, setTrackerOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [checkInOpen, setCheckInOpen] = useState(false);
+  const [shopHours, setShopHours] = useState({
+    openTime: SHOP_CONFIG.openTime,
+    closeTime: SHOP_CONFIG.closeTime,
+  });
   const [closedPopupOpen, setClosedPopupOpen] = useState(() => !isShopOpenNow());
 
   const [tableOrders, setTableOrders] = useState<Order[]>([]);
@@ -69,9 +74,17 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
   const [checkInTableInput, setCheckInTableInput] = useState(tableCode);
   const [checkInGuestInput, setCheckInGuestInput] = useState(guestCount);
 
+  const shopOpen = isShopOpenNow(shopHours.openTime, shopHours.closeTime);
   const mealWindow = getActiveMealWindow();
   const mealWindowLabel = mealWindow === 'breakfast' ? 'Breakfast Menu Active' : 'All-Day & Lunch/Dinner';
   const shopNow = getShopNow();
+
+  useEffect(() => {
+    void fetchShopSettings().then((s) => {
+      setShopHours({ openTime: s.openTime, closeTime: s.closeTime });
+      setClosedPopupOpen(!isShopOpenNow(s.openTime, s.closeTime));
+    });
+  }, []);
 
   const loadMenu = useCallback(async () => {
     const res = await fetchMenu();
@@ -242,8 +255,8 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
 
   function handleSaveCheckIn(e: React.FormEvent) {
     e.preventDefault();
-    const clean = checkInTableInput.trim().toUpperCase() || 'T01';
-    const normalized = /^\d+$/.test(clean) ? `T${clean.padStart(2, '0')}` : clean;
+    const clean = checkInTableInput.trim().toUpperCase() || '1';
+    const normalized = /^\d+$/.test(clean) ? String(parseInt(clean, 10)) : clean;
     setTableCode(normalized);
     setGuestCount(checkInGuestInput);
     localStorage.setItem('egco_last_table', normalized);
@@ -280,9 +293,27 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
         onOpenTracker={() => setTrackerOpen(true)}
       />
 
-      <HeroBanner onStartOrdering={scrollToMenu} mealWindowLabel={mealWindowLabel} />
+      <HeroBanner
+        onStartOrdering={scrollToMenu}
+        mealWindowLabel={mealWindowLabel}
+        openTime={shopHours.openTime}
+        closeTime={shopHours.closeTime}
+      />
 
       <main id="menu-anchor" className={cartCount > 0 ? 'pb-24' : 'pb-8'}>
+        {!shopOpen && (
+          <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-950">
+              <span className="inline-flex items-center gap-2">
+                <Clock className="h-4 w-4 text-amber-700" />
+                Currently closed · Ordering opens daily at{' '}
+                <strong className="tabular-nums">{formatTime12h(shopHours.openTime)}</strong>{' '}
+                ({formatShopHours12h(shopHours.openTime, shopHours.closeTime)} IST)
+              </span>
+              <span className="text-[11px] font-medium text-amber-800">Browse-only mode</span>
+            </div>
+          </div>
+        )}
         {shopNow.isOverride && (
           <div className="mx-auto max-w-6xl px-4 pt-3 sm:px-6">
             <div className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-900">
@@ -326,6 +357,8 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
           <>
             <SignaturesCarousel
               items={signatureItems}
+              openTime={shopHours.openTime}
+              closeTime={shopHours.closeTime}
               onViewDish={setSelectedDish}
               onQuickAdd={(item) => addToCart(item, 1, [], '', false)}
             />
@@ -388,6 +421,8 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
                     key={item.id}
                     item={item}
                     cartQty={getCartQtyForDish(item.id)}
+                    openTime={shopHours.openTime}
+                    closeTime={shopHours.closeTime}
                     onView={setSelectedDish}
                     onAdd={(it) => addToCart(it, 1, [], '', false)}
                     onDecrement={decrementDish}
@@ -426,6 +461,8 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
 
       <DishDetailModal
         item={selectedDish}
+        openTime={shopHours.openTime}
+        closeTime={shopHours.closeTime}
         onClose={() => setSelectedDish(null)}
         onAddToCart={addToCart}
       />
@@ -438,6 +475,8 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
         runningTableBill={runningBill}
         submitting={submitting}
         error={orderError}
+        openTime={shopHours.openTime}
+        closeTime={shopHours.closeTime}
         onClose={() => setCartOpen(false)}
         onUpdateQty={updateCartQty}
         onRemove={removeCartItem}
@@ -486,7 +525,7 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
                   value={checkInTableInput}
                   onChange={(e) => setCheckInTableInput(e.target.value)}
                   className="w-full rounded-xl border border-[#E7DFD1] bg-[#FAF7F2] px-4 py-2.5 text-sm font-bold uppercase text-[#1C1510] outline-none focus:border-[#9A5B32]"
-                  placeholder="T01"
+                  placeholder="1"
                 />
               </div>
 
@@ -537,7 +576,7 @@ export function CustomerPortal({ onNavigate }: CustomerPortalProps) {
             <p className="mt-2 text-xs leading-relaxed text-[#6C5D50]">
               {SHOP_CONFIG.shopName} serves daily from{' '}
               <strong className="tabular-nums text-[#1C1510]">
-                {SHOP_CONFIG.openTime} to {SHOP_CONFIG.closeTime} IST
+                {formatShopHours12h(shopHours.openTime, shopHours.closeTime)} IST
               </strong>
               . You&apos;re welcome to preview our menu now!
             </p>

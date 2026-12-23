@@ -12,8 +12,9 @@
 - [x] Refine EGCO favicon & QR badge SVG monogram with signature round dark glasses mascot
 - [x] Build Customer QR Ordering Portal (`/`) with arrow-driven 3-step flow, Loyalty bar & live Order Tracker
 - [x] Build Manager POS/KDS (`/manager`) with 3-column Kanban, independent sorting, audio chime & Order Trash
-- [x] Build 2D Interactive Floor Map (`floorGeometry.ts`) matching exact **`8m × (5m Indoor + 3m Outdoor)`** layout with Back Door, Main Entrance, Kitchen Entrance, Triangular Counter, drag/snap/rotate, align-to-wall & anti-snap-back guards
-- [x] Apply `008_update_floorplan_8x8.sql` seeding **12 tables** (`T01`–`T12`: 8 indoor, 4 outdoor) to live Supabase
+- [x] Build 2D Interactive Floor Map (`floorGeometry.ts`) matching exact **`8m × (3m Outdoor + 5m Indoor)`** layout rotated 90° left (CCW) with Back Door, Main Entrance, Kitchen Entrance, Rectangular Counter (`3.15m × 1.75m`), square 4-seat tables (`0.90m × 0.90m`), drag/snap/rotate, align-to-wall, 1-click `Rotate 90° Left` & `Renumber 1–N`, and anti-snap-back guards
+- [x] Apply `008_update_floorplan_8x8.sql` and `009_rotate_floor_90_left_and_1_to_n.sql` seeding **12 tables** numbered **`1`–`12`** (8 indoor, 4 outdoor) to live Supabase via `save_floor_layout` RPC
+- [x] Enforce Google Maps open/close hours (**`7:30 AM – 11:30 PM IST`**) across the entire Customer Portal menu, dish modal, cart checkout, and hero status pill (synced from live `restaurant_settings`)
 - [x] Build Live Menu & 86 Stock Management and A6 Table QR Print Sheet (no raw URL footer)
 - [x] Build Owner Executive Analytics Suite (`/owner`) with live KPI ribbon, SVG hourly chart, occupancy matrix, catalog mix & CSV export
 - [x] Configure private Vercel Schedule (`@vercel/schedules`) at `api/db-keepalive.ts`

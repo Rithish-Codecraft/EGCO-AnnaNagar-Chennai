@@ -1,13 +1,22 @@
 import { ArrowRight, Clock, Coffee, Egg, Gift, MapPin, Radio } from 'lucide-react';
 import { SHOP_CONFIG } from '../../config/shop';
-import { formatINR } from '../../lib/time';
+import { formatINR, formatShopHours12h, formatTime12h, isShopOpenNow } from '../../lib/time';
 
 interface HeroBannerProps {
   onStartOrdering: () => void;
   mealWindowLabel: string;
+  openTime?: string;
+  closeTime?: string;
 }
 
-export function HeroBanner({ onStartOrdering, mealWindowLabel }: HeroBannerProps) {
+export function HeroBanner({
+  onStartOrdering,
+  mealWindowLabel,
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime,
+}: HeroBannerProps) {
+  const shopOpen = isShopOpenNow(openTime, closeTime);
+  const hoursLabel = formatShopHours12h(openTime, closeTime);
   return (
     <section className="pt-[60px]">
       <div className="relative min-h-[420px] w-full overflow-hidden bg-[#1C1510] sm:min-h-[500px] lg:min-h-[540px]">
@@ -29,11 +38,20 @@ export function HeroBanner({ onStartOrdering, mealWindowLabel }: HeroBannerProps
               </span>
               <span className="text-[#D49A45]/60">•</span>
               <span className="inline-flex items-center gap-1 tabular-nums">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    shopOpen ? 'bg-emerald-400' : 'bg-amber-400'
+                  }`}
+                />
                 <Clock className="h-3.5 w-3.5 text-[#D49A45]" />
-                {SHOP_CONFIG.openTime} – {SHOP_CONFIG.closeTime}
+                {shopOpen ? `Open Now (${hoursLabel})` : `Closed · Opens ${formatTime12h(openTime)}`}
               </span>
-              <span className="hidden text-[#D49A45]/60 sm:inline">•</span>
-              <span className="hidden text-[#D49A45] sm:inline">{mealWindowLabel}</span>
+              {shopOpen && (
+                <>
+                  <span className="hidden text-[#D49A45]/60 sm:inline">•</span>
+                  <span className="hidden text-[#D49A45] sm:inline">{mealWindowLabel}</span>
+                </>
+              )}
             </div>
 
             <h1 className="font-display text-4xl font-semibold leading-[1.08] tracking-tight text-[#FAF7F2] sm:text-5xl lg:text-6xl">

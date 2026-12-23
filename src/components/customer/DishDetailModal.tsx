@@ -1,17 +1,32 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Clock, Minus, Plus, X } from 'lucide-react';
+import { SHOP_CONFIG } from '../../config/shop';
 import { withDishImageVersion } from '../../lib/media';
-import { formatINR, formatTimeWindowLabel, isItemAvailableInCurrentWindow } from '../../lib/time';
+import {
+  formatINR,
+  formatShopHours12h,
+  formatTimeWindowLabel,
+  isItemAvailableInCurrentWindow,
+  isShopOpenNow,
+} from '../../lib/time';
 import type { MenuAddon, MenuItem } from '../../types';
 import { DietaryBadge } from '../DietaryBadge';
 
 interface DishDetailModalProps {
   item: MenuItem | null;
+  openTime?: string;
+  closeTime?: string;
   onClose: () => void;
   onAddToCart: (item: MenuItem, qty: number, addons: MenuAddon[], notes: string, openCartAfter: boolean) => void;
 }
 
-export function DishDetailModal({ item, onClose, onAddToCart }: DishDetailModalProps) {
+export function DishDetailModal({
+  item,
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime,
+  onClose,
+  onAddToCart,
+}: DishDetailModalProps) {
   const [qty, setQty] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [notes, setNotes] = useState('');
@@ -24,7 +39,8 @@ export function DishDetailModal({ item, onClose, onAddToCart }: DishDetailModalP
 
   if (!item) return null;
 
-  const inWindow = isItemAvailableInCurrentWindow(item.time_window);
+  const shopOpen = isShopOpenNow(openTime, closeTime);
+  const inWindow = isItemAvailableInCurrentWindow(item.time_window, openTime, closeTime);
   const available = item.in_stock && inWindow;
   const selectedAddons = item.addons.filter((a) => selectedIds.includes(a.id));
   const addonSum = selectedAddons.reduce((s, a) => s + a.price, 0);
@@ -59,7 +75,7 @@ export function DishDetailModal({ item, onClose, onAddToCart }: DishDetailModalP
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-[#1C1510]/80 px-2.5 py-0.5 text-[10px] font-semibold text-[#F2DFC4]">
               <Clock className="h-3 w-3 text-[#D49A45]" />
-              {formatTimeWindowLabel(item.time_window)}
+              {formatTimeWindowLabel(item.time_window, openTime, closeTime)}
             </span>
           </div>
         </div>
@@ -139,7 +155,9 @@ export function DishDetailModal({ item, onClose, onAddToCart }: DishDetailModalP
             <div className="rounded-xl bg-[#FBF5EC] py-3 text-center text-sm font-semibold text-[#6B3E26]">
               {!item.in_stock
                 ? 'Currently sold out — ask our barista for similar picks'
-                : `Available during ${formatTimeWindowLabel(item.time_window)}`}
+                : !shopOpen
+                  ? `Kitchen closed · Open ${formatShopHours12h(openTime, closeTime)} IST`
+                  : `Available during ${formatTimeWindowLabel(item.time_window, openTime, closeTime)}`}
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">

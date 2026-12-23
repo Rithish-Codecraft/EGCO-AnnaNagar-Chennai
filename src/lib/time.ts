@@ -47,10 +47,28 @@ export function getShopNow(): { date: Date; hours: number; minutes: number; tota
   };
 }
 
-export function isShopOpenNow(): boolean {
+export function formatTime12h(hhmm: string): string {
+  const [rawH, rawM] = hhmm.split(':').map((v) => parseInt(v, 10));
+  if (Number.isNaN(rawH) || Number.isNaN(rawM)) return hhmm;
+  const period = rawH >= 12 ? 'PM' : 'AM';
+  const h12 = rawH % 12 === 0 ? 12 : rawH % 12;
+  return `${h12}:${String(rawM).padStart(2, '0')} ${period}`;
+}
+
+export function formatShopHours12h(
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime
+): string {
+  return `${formatTime12h(openTime)} – ${formatTime12h(closeTime)}`;
+}
+
+export function isShopOpenNow(
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime
+): boolean {
   const { totalMinutes } = getShopNow();
-  const open = parseTimeToMinutes(SHOP_CONFIG.openTime);
-  const close = parseTimeToMinutes(SHOP_CONFIG.closeTime);
+  const open = parseTimeToMinutes(openTime);
+  const close = parseTimeToMinutes(closeTime);
   return totalMinutes >= open && totalMinutes <= close;
 }
 
@@ -61,15 +79,24 @@ export function getActiveMealWindow(): 'breakfast' | 'lunch_dinner' {
   return 'lunch_dinner';
 }
 
-export function isItemAvailableInCurrentWindow(timeWindow: TimeWindow): boolean {
+export function isItemAvailableInCurrentWindow(
+  timeWindow: TimeWindow,
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime
+): boolean {
+  if (!isShopOpenNow(openTime, closeTime)) return false;
   if (timeWindow === 'all_day') return true;
   return timeWindow === getActiveMealWindow();
 }
 
-export function formatTimeWindowLabel(tw: TimeWindow): string {
-  if (tw === 'breakfast') return 'Before 12 PM';
-  if (tw === 'lunch_dinner') return 'After 12 PM';
-  return 'All Day';
+export function formatTimeWindowLabel(
+  tw: TimeWindow,
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime
+): string {
+  if (tw === 'breakfast') return `${formatTime12h(openTime)} – 12:00 PM`;
+  if (tw === 'lunch_dinner') return `12:00 PM – ${formatTime12h(closeTime)}`;
+  return formatShopHours12h(openTime, closeTime);
 }
 
 export function formatISTTime(iso: string): string {

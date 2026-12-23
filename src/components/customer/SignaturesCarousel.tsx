@@ -1,17 +1,27 @@
 import { ArrowRight, Plus, Sparkles } from 'lucide-react';
+import { SHOP_CONFIG } from '../../config/shop';
 import { withDishImageVersion } from '../../lib/media';
-import { formatINR, isItemAvailableInCurrentWindow } from '../../lib/time';
+import { formatINR, formatTime12h, isItemAvailableInCurrentWindow, isShopOpenNow } from '../../lib/time';
 import type { MenuItem } from '../../types';
 import { DietaryBadge } from '../DietaryBadge';
 
 interface SignaturesCarouselProps {
   items: MenuItem[];
+  openTime?: string;
+  closeTime?: string;
   onViewDish: (item: MenuItem) => void;
   onQuickAdd: (item: MenuItem) => void;
 }
 
-export function SignaturesCarousel({ items, onViewDish, onQuickAdd }: SignaturesCarouselProps) {
+export function SignaturesCarousel({
+  items,
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime,
+  onViewDish,
+  onQuickAdd,
+}: SignaturesCarouselProps) {
   if (items.length === 0) return null;
+  const shopOpen = isShopOpenNow(openTime, closeTime);
 
   return (
     <section className="mx-auto max-w-6xl px-4 pt-8 sm:px-6">
@@ -32,7 +42,7 @@ export function SignaturesCarousel({ items, onViewDish, onQuickAdd }: Signatures
 
       <div className="hide-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
         {items.map((item) => {
-          const inWindow = isItemAvailableInCurrentWindow(item.time_window);
+          const inWindow = isItemAvailableInCurrentWindow(item.time_window, openTime, closeTime);
           const available = item.in_stock && inWindow;
 
           return (
@@ -62,9 +72,11 @@ export function SignaturesCarousel({ items, onViewDish, onQuickAdd }: Signatures
                     <span className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#1C1510]">
                       {!item.in_stock
                         ? 'Out of Stock'
-                        : item.time_window === 'breakfast'
-                          ? 'Before 12 PM'
-                          : 'After 12 PM'}
+                        : !shopOpen
+                          ? `Opens ${formatTime12h(openTime)}`
+                          : item.time_window === 'breakfast'
+                            ? 'Before 12 PM'
+                            : 'After 12 PM'}
                     </span>
                   </div>
                 )}

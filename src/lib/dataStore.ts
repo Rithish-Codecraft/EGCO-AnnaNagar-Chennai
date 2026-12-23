@@ -82,16 +82,17 @@ function normalizeNumber(v: unknown, fallback = 0): number {
 }
 
 function normalizeTable(row: Record<string, unknown>, idx: number): FloorTable {
+  const fallbackCode = String(idx + 1);
   return {
     id: typeof row.id === 'string' ? row.id : undefined,
-    code: String(row.code || `T${String(idx + 1).padStart(2, '0')}`),
-    label: String(row.label || row.code || `T${String(idx + 1).padStart(2, '0')}`),
+    code: String(row.code || fallbackCode),
+    label: String(row.label || row.code || fallbackCode),
     capacity: Math.max(1, Math.round(normalizeNumber(row.capacity, 4))),
     zone: row.zone === 'courtyard' ? 'courtyard' : 'indoor',
     x: normalizeNumber(row.x, 3),
     y: normalizeNumber(row.y, 3),
-    width: normalizeNumber(row.width, 1.4),
-    depth: normalizeNumber(row.depth, 1.0),
+    width: normalizeNumber(row.width, 0.9),
+    depth: normalizeNumber(row.depth, 0.9),
     rotation: normalizeNumber(row.rotation, 0),
     shape: row.shape === 'round' ? 'round' : 'rect',
     aligned_wall: typeof row.aligned_wall === 'string' && row.aligned_wall ? row.aligned_wall : null,
@@ -133,7 +134,7 @@ function normalizeOrder(row: Record<string, unknown>): Order {
     id: String(row.id),
     order_number: String(row.order_number || 'EG-0000'),
     session_id: typeof row.session_id === 'string' ? row.session_id : null,
-    table_code: String(row.table_code || 'T01').toUpperCase(),
+    table_code: String(row.table_code || '1').toUpperCase(),
     guest_count: Math.max(1, Math.round(normalizeNumber(row.guest_count, 2))),
     guest_name: typeof row.guest_name === 'string' ? row.guest_name : null,
     guest_phone: typeof row.guest_phone === 'string' ? row.guest_phone : null,
@@ -159,6 +160,32 @@ async function tryDevApi<T>(url: string, init?: RequestInit): Promise<T | null> 
   } catch {
     return null;
   }
+}
+
+export async function fetchShopSettings(): Promise<{ openTime: string; closeTime: string; timezone: string }> {
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('restaurant_settings')
+        .select('open_time, close_time, timezone')
+        .limit(1)
+        .maybeSingle();
+      if (!error && data) {
+        return {
+          openTime: String(data.open_time || SHOP_CONFIG.openTime),
+          closeTime: String(data.close_time || SHOP_CONFIG.closeTime),
+          timezone: String(data.timezone || SHOP_CONFIG.timezone),
+        };
+      }
+    } catch {
+      // fall back to static config
+    }
+  }
+  return {
+    openTime: SHOP_CONFIG.openTime,
+    closeTime: SHOP_CONFIG.closeTime,
+    timezone: SHOP_CONFIG.timezone,
+  };
 }
 
 export async function fetchMenu(): Promise<{ categories: MenuCategory[]; items: MenuItem[] }> {

@@ -11,3 +11,5 @@ scripts/raw-images
 *.log
 .DS_Store
 Thumbs.db
+
+.vercel

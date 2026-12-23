@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ArrowRight, Gift, Loader2, Minus, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowRight, Clock, Gift, Loader2, Minus, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { SHOP_CONFIG } from '../../config/shop';
-import { formatINR } from '../../lib/time';
+import { formatINR, formatShopHours12h, isShopOpenNow } from '../../lib/time';
 import type { CartItem } from '../../types';
 import { DietaryBadge } from '../DietaryBadge';
 
@@ -13,6 +13,8 @@ interface CartDrawerProps {
   runningTableBill: number;
   submitting: boolean;
   error: string;
+  openTime?: string;
+  closeTime?: string;
   onClose: () => void;
   onUpdateQty: (cartKey: string, delta: number) => void;
   onRemove: (cartKey: string) => void;
@@ -27,6 +29,8 @@ export function CartDrawer({
   runningTableBill,
   submitting,
   error,
+  openTime = SHOP_CONFIG.openTime,
+  closeTime = SHOP_CONFIG.closeTime,
   onClose,
   onUpdateQty,
   onRemove,
@@ -37,6 +41,8 @@ export function CartDrawer({
   const [guestPhone, setGuestPhone] = useState('');
 
   if (!open) return null;
+
+  const shopOpen = isShopOpenNow(openTime, closeTime);
 
   const subtotal = cartItems.reduce((sum, ci) => {
     const addonSum = ci.selectedAddons.reduce((s, a) => s + a.price, 0);
@@ -253,15 +259,27 @@ export function CartDrawer({
 
         {/* Sticky Checkout Button */}
         {cartItems.length > 0 && (
-          <div className="border-t border-[#E7DFD1] bg-[#FFFFFF] p-4 sm:p-5">
+          <div className="space-y-2.5 border-t border-[#E7DFD1] bg-[#FFFFFF] p-4 sm:p-5">
+            {!shopOpen && (
+              <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900">
+                <Clock className="h-4 w-4 shrink-0 text-amber-700" />
+                <span>
+                  Kitchen is closed · Orders resume {formatShopHours12h(openTime, closeTime)} IST
+                </span>
+              </div>
+            )}
             <button
               type="button"
-              disabled={submitting}
+              disabled={submitting || !shopOpen}
               onClick={() => onSubmitOrder({ notes, guestName, guestPhone })}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#6B3E26] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#6B3E26]/20 transition hover:bg-[#56301C] disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[#6B3E26] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#6B3E26]/20 transition hover:bg-[#56301C] disabled:cursor-not-allowed disabled:opacity-55"
             >
               {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
+              ) : !shopOpen ? (
+                <span className="tabular-nums">
+                  Closed · Open {formatShopHours12h(openTime, closeTime)}
+                </span>
               ) : (
                 <>
                   <span className="tabular-nums">

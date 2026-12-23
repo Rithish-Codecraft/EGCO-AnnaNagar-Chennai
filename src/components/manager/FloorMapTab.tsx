@@ -3,6 +3,7 @@ import {
   AlignCenterHorizontal,
   Copy,
   Grid,
+  Hash,
   Lock,
   Magnet,
   Plus,
@@ -24,12 +25,14 @@ import {
   COUNTER_RECT,
   FLOOR_BOUNDS,
   FLOOR_CORNERS,
-  INDOOR_COURTYARD_SPLIT_X,
+  INDOOR_OUTDOOR_SPLIT_Y,
   alignTableToWall,
   clampTableInsideFloor,
   createTablePreset,
   getOpeningCoords,
   getPolygonPathD,
+  renumberTablesSequential,
+  rotateTable90Left,
   snapTablePosition,
 } from '../../lib/floorGeometry';
 import { hasPendingLayoutSave } from '../../lib/dataStore';
@@ -263,7 +266,7 @@ export function FloorMapTab({
       ...dup,
       x: clamped.x,
       y: clamped.y,
-      zone: clamped.x >= INDOOR_COURTYARD_SPLIT_X ? ('courtyard' as const) : ('indoor' as const),
+      zone: clamped.y < INDOOR_OUTDOOR_SPLIT_Y ? ('courtyard' as const) : ('indoor' as const),
       width: selectedTable.width,
       depth: selectedTable.depth,
       rotation: selectedTable.rotation,
@@ -309,6 +312,18 @@ export function FloorMapTab({
     showToast('Reset to EGCO default layout — click Save');
   }
 
+  function handleRotateAllLeft() {
+    updateDraft(draftTables.map((t) => rotateTable90Left(t)));
+    showToast('Rotated all tables 90° left — click Save Layout');
+  }
+
+  function handleRenumberSequential() {
+    const next = renumberTablesSequential(draftTables);
+    updateDraft(next);
+    setSelectedCode(null);
+    showToast(`Renumbered tables 1–${next.length} — click Save Layout`);
+  }
+
   async function handleSave() {
     setSaving(true);
     isSavingRef.current = true;
@@ -341,7 +356,7 @@ export function FloorMapTab({
     return { free, active, delivered };
   }, [draftTables, tableLiveMap]);
 
-  const viewBox = `-1.0 -0.85 ${FLOOR_BOUNDS.maxX + 1.9} ${FLOOR_BOUNDS.maxY + 1.75}`;
+  const viewBox = `-0.95 -0.65 ${FLOOR_BOUNDS.maxX + 1.9} ${FLOOR_BOUNDS.maxY + 1.65}`;
 
   return (
     <div className="space-y-4">
@@ -432,6 +447,22 @@ export function FloorMapTab({
             </button>
             <button
               type="button"
+              onClick={handleRotateAllLeft}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E7DFD1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6C5D50] hover:text-[#1C1510]"
+              title="Rotate every table 90° counter-clockwise"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> Rotate 90° Left
+            </button>
+            <button
+              type="button"
+              onClick={handleRenumberSequential}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#E7DFD1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6C5D50] hover:text-[#1C1510]"
+              title="Renumber tables 1 to N"
+            >
+              <Hash className="h-3.5 w-3.5" /> Renumber 1–N
+            </button>
+            <button
+              type="button"
               onClick={handleResetDefaults}
               className="inline-flex items-center gap-1 rounded-lg border border-[#E7DFD1] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6C5D50] hover:text-[#1C1510]"
             >
@@ -498,39 +529,39 @@ export function FloorMapTab({
               />
             )}
 
-            {/* Outdoor Zone Wash (x = 5..8, 3m × 8m) */}
+            {/* Outdoor Zone Wash (top 8m × 3m, y = 0..3) */}
             <rect
-              x={INDOOR_COURTYARD_SPLIT_X}
+              x={0.05}
               y={0.05}
-              width={FLOOR_CORNERS.B.x - INDOOR_COURTYARD_SPLIT_X - 0.05}
-              height={FLOOR_CORNERS.C.y - 0.1}
+              width={FLOOR_CORNERS.B.x - 0.1}
+              height={INDOOR_OUTDOOR_SPLIT_Y - 0.05}
               fill="#F3EFE7"
               fillOpacity="0.72"
               pointerEvents="none"
             />
-            {/* Indoor / Outdoor Partition Line with Clean Passage Gap */}
+            {/* Horizontal Indoor / Outdoor Partition Line with Clean Passage Gap */}
             <line
-              x1={INDOOR_COURTYARD_SPLIT_X}
-              y1={0.05}
-              x2={INDOOR_COURTYARD_SPLIT_X}
-              y2={3.35}
+              x1={0.05}
+              y1={INDOOR_OUTDOOR_SPLIT_Y}
+              x2={3.35}
+              y2={INDOOR_OUTDOOR_SPLIT_Y}
               stroke="#B5A693"
               strokeWidth="0.05"
               strokeDasharray="0.18 0.14"
               pointerEvents="none"
             />
             <line
-              x1={INDOOR_COURTYARD_SPLIT_X}
-              y1={4.65}
-              x2={INDOOR_COURTYARD_SPLIT_X}
-              y2={7.95}
+              x1={4.65}
+              y1={INDOOR_OUTDOOR_SPLIT_Y}
+              x2={7.95}
+              y2={INDOOR_OUTDOOR_SPLIT_Y}
               stroke="#B5A693"
               strokeWidth="0.05"
               strokeDasharray="0.18 0.14"
               pointerEvents="none"
             />
 
-            {/* Rectangular Counter (1.75m × 3.15m) between Kitchen Entrance & Main Entrance */}
+            {/* Rectangular Counter (3.15m × 1.75m) in bottom-right corner */}
             <g pointerEvents="none">
               <rect
                 x={COUNTER_RECT.x}
@@ -542,9 +573,9 @@ export function FloorMapTab({
                 stroke="#B5883B"
                 strokeWidth="0.065"
               />
-              {/* Burnished brass L-shaped inner service edge */}
+              {/* Burnished brass L-shaped inner service edge (left & top) */}
               <path
-                d={`M ${COUNTER_RECT.x + 0.14} ${COUNTER_RECT.y + 0.12} L ${COUNTER_RECT.x + COUNTER_RECT.width - 0.12} ${COUNTER_RECT.y + 0.12} L ${COUNTER_RECT.x + COUNTER_RECT.width - 0.12} ${COUNTER_RECT.y + COUNTER_RECT.height - 0.14}`}
+                d={`M ${COUNTER_RECT.x + 0.12} ${COUNTER_RECT.y + COUNTER_RECT.height - 0.14} L ${COUNTER_RECT.x + 0.12} ${COUNTER_RECT.y + 0.12} L ${COUNTER_RECT.x + COUNTER_RECT.width - 0.14} ${COUNTER_RECT.y + 0.12}`}
                 fill="none"
                 stroke="#D49A45"
                 strokeWidth="0.03"
@@ -566,20 +597,8 @@ export function FloorMapTab({
 
             {/* Zone Watermark Labels */}
             <text
-              x={2.5}
-              y={0.62}
-              textAnchor="middle"
-              fill="#9A8B7C"
-              fontSize="0.22"
-              fontWeight="700"
-              letterSpacing="0.06"
-              pointerEvents="none"
-            >
-              INDOOR
-            </text>
-            <text
-              x={6.5}
-              y={0.62}
+              x={4.0}
+              y={0.55}
               textAnchor="middle"
               fill="#9A8B7C"
               fontSize="0.22"
@@ -588,6 +607,18 @@ export function FloorMapTab({
               pointerEvents="none"
             >
               OUTDOOR
+            </text>
+            <text
+              x={4.0}
+              y={3.55}
+              textAnchor="middle"
+              fill="#9A8B7C"
+              fontSize="0.22"
+              fontWeight="700"
+              letterSpacing="0.06"
+              pointerEvents="none"
+            >
+              INDOOR
             </text>
 
             {/* Architectural Openings (Clean labels, NO outer meter clutter) */}
@@ -600,11 +631,18 @@ export function FloorMapTab({
                     ? '#6B3E26'
                     : '#475569';
               const labelPos =
-                op.kind === 'entrance'
-                  ? { x: geo.center.x, y: geo.center.y + 0.46 }
-                  : op.kind === 'back_door'
-                    ? { x: geo.center.x, y: geo.center.y - 0.38 }
-                    : { x: geo.center.x - 0.44, y: geo.center.y };
+                op.kind === 'back_door'
+                  ? { x: geo.center.x - 0.44, y: geo.center.y }
+                  : op.kind === 'entrance'
+                    ? { x: geo.center.x + 0.46, y: geo.center.y }
+                    : { x: geo.center.x, y: geo.center.y + 0.46 };
+
+              const labelRotate =
+                op.kind === 'back_door'
+                  ? `rotate(-90 ${labelPos.x} ${labelPos.y})`
+                  : op.kind === 'entrance'
+                    ? `rotate(90 ${labelPos.x} ${labelPos.y})`
+                    : undefined;
 
               return (
                 <g key={op.id} pointerEvents="none">
@@ -633,11 +671,7 @@ export function FloorMapTab({
                     fill={color}
                     fontSize="0.22"
                     fontWeight="700"
-                    transform={
-                      op.kind === 'kitchen'
-                        ? `rotate(-90 ${labelPos.x} ${labelPos.y})`
-                        : undefined
-                    }
+                    transform={labelRotate}
                   >
                     {op.shortLabel}
                   </text>
@@ -733,7 +767,7 @@ export function FloorMapTab({
               <div className="mt-2.5 grid grid-cols-2 gap-2">
                 {([
                   { cap: 2, shape: 'round', label: '2-Seat Round' },
-                  { cap: 4, shape: 'rect', label: '4-Seat Rect' },
+                  { cap: 4, shape: 'rect', label: '4-Seat Square' },
                   { cap: 6, shape: 'rect', label: '6-Seat Rect' },
                   { cap: 8, shape: 'rect', label: '8-Seat Group' },
                 ] as const).map((p) => (
